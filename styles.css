@@ -520,3 +520,32 @@ ol {
     transition: none !important;
   }
 }
+
+
+.contact-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.contact-list > li {
+  display: grid;
+  grid-template-columns: 95px minmax(0, 1fr);
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.contact-label {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 620px) {
+  .contact-list > li {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}
