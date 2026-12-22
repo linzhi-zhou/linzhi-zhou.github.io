@@ -549,3 +549,81 @@ ol {
     gap: 5px;
   }
 }
+
+
+/* Notes: collapsible term groups. */
+.notes-groups {
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.semester-box {
+  border-bottom: 1px solid var(--border);
+}
+
+.semester-box > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 6px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--text);
+  list-style: none;
+}
+
+.semester-box > summary::-webkit-details-marker {
+  display: none;
+}
+
+.semester-box > summary::after {
+  content: "+";
+  color: var(--accent);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.semester-box[open] > summary::after {
+  content: "−";
+}
+
+.semester-box > summary:hover {
+  background: var(--background-soft);
+}
+
+.semester-box[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.semester-box .course-lines {
+  margin: 0;
+  border-top: 0;
+}
+
+.semester-box .course-lines li:last-child {
+  border-bottom: 0;
+}
+
+.semester-box .course-lines a {
+  padding-left: 18px;
+}
+
+.semester-box .course-lines li.empty-term {
+  padding: 12px 18px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+/* Course detail page template. */
+.course-term {
+  margin: -6px 0 26px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.course-template h3 {
+  margin: 28px 0 10px;
+  font-size: 18px;
+}
