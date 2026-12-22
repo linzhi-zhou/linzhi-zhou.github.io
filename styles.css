@@ -99,9 +99,9 @@ button:focus-visible {
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 4px 10px;
-  margin-top: 8px;
-  font-size: 15px;
+  gap: 6px 12px;
+  margin-top: 12px;
+  font-size: 16px;
 }
 
 .contact-links a {
@@ -113,7 +113,7 @@ button:focus-visible {
 }
 
 .separator {
-  color: var(--text-muted);
+  color: var(--text);
 }
 
 .top-controls {
