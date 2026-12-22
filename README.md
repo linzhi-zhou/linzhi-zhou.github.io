@@ -10,11 +10,12 @@ A small static personal homepage built with plain HTML and CSS for GitHub Pages.
 - `note-*.html` — one page per mathematics course, with a blank course-information and notes template
 - `research.html` — intentionally empty
 - `links.html` — contact information
+- `zh/` — Chinese version of the site, linked from the language button
 
 ## Files
 
 - `styles.css` — layout, typography, responsive design and dark theme
-- `script.js` — theme switching
+- `script.js` — theme switching with localized labels
 - `profile.jpg` — profile image
 - `.nojekyll` — publishes the files directly without Jekyll processing
 
