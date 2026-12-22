@@ -35,9 +35,9 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--text);
-  font-family: "Lato", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Lato", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -47,10 +47,17 @@ a {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: color 0.15s ease;
+  word-break: break-word;
 }
 
 a:hover {
   color: var(--accent-hover);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .skip-link {
@@ -74,10 +81,17 @@ a:hover {
 }
 
 .site-title {
+  display: inline-block;
+  color: var(--text);
   font-size: 36px;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.025em;
+  text-decoration: none;
+}
+
+.site-title:hover {
+  color: var(--accent);
 }
 
 .contact-links {
@@ -147,7 +161,7 @@ a:hover {
 #sidebar {
   position: sticky;
   top: 80px;
-  padding: 8px 0 8px 0;
+  padding: 8px 0;
   border-right: 3px solid var(--border);
   text-align: right;
 }
@@ -187,26 +201,17 @@ a:hover {
   min-width: 0;
 }
 
-.section {
-  margin-bottom: 42px;
-  scroll-margin-top: 28px;
-}
-
-.section + .section {
-  padding-top: 34px;
-  border-top: 1px solid var(--border);
-}
-
 h2 {
   margin: 0 0 16px;
   font-size: 27px;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 
 h3 {
-  margin: 0 0 5px;
+  margin: 0 0 8px;
   font-size: 18px;
   font-weight: 700;
   line-height: 1.35;
@@ -216,8 +221,20 @@ p {
   margin: 0 0 14px;
 }
 
+ul,
+ol {
+  margin-top: 0;
+}
+
 .quiet {
   color: var(--text-muted);
+}
+
+.page-intro {
+  margin-bottom: 24px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 .about-grid {
@@ -252,108 +269,155 @@ p {
   text-align: center;
 }
 
-.entry {
-  display: grid;
-  grid-template-columns: 145px minmax(0, 1fr);
-  gap: 24px;
-  padding: 4px 0 0;
+.ai-section {
+  margin-top: 46px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
 }
 
-.entry-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 3px;
+.ai-section h2 {
+  font-size: 23px;
+}
+
+.ai-section ul {
+  margin-bottom: 14px;
+  padding-left: 22px;
+}
+
+.ai-section li {
+  margin-bottom: 4px;
+}
+
+.source-note {
+  margin-top: 16px;
   color: var(--text-muted);
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.6;
 }
 
-.entry-status {
-  color: var(--accent);
-  font-weight: 700;
+.back-link {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.back-link a {
+  text-decoration: none;
+}
+
+.back-link a:hover {
+  text-decoration: underline;
+}
+
+/* Notes directory: one plain, clickable line per course. */
+.notes-groups {
+  margin-top: 8px;
+}
+
+.semester {
+  margin-bottom: 30px;
+}
+
+.semester-title {
+  margin-bottom: 7px;
+  color: var(--text-muted);
+  font-size: 15px;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
-.entry-role {
-  margin-bottom: 10px;
-  color: var(--text-muted);
-  font-weight: 700;
-}
-
-.interest-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 20px 0;
-}
-
-.interest-card {
-  padding: 18px 20px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--background-soft);
-}
-
-.interest-card p {
-  margin-bottom: 0;
-  color: var(--text-muted);
-  font-size: 15px;
-}
-
-.interest-card.placeholder {
-  border-style: dashed;
-  background: transparent;
-}
-
-.eyebrow {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.interest-list {
-  margin: 0 0 0 18px;
+.course-lines {
+  margin: 0;
   padding: 0;
-}
-
-.interest-list li {
-  margin-bottom: 5px;
-}
-
-.interest-list.compact {
-  margin-top: 6px;
-  color: var(--text-muted);
-  font-size: 15px;
-}
-
-.link-list {
-  margin: 8px 0 0;
-  padding: 0;
+  border-top: 1px solid var(--border);
   list-style: none;
 }
 
-.link-list li {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  gap: 18px;
-  padding: 10px 0;
+.course-lines li {
   border-bottom: 1px solid var(--border);
 }
 
-.link-list li:last-child {
-  border-bottom: 0;
+.course-lines a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 6px;
+  color: var(--text);
+  text-decoration: none;
 }
 
-.link-label {
+.course-lines a::after {
+  content: "→";
+  flex: none;
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.course-lines a:hover {
+  background: var(--background-soft);
+  color: var(--accent);
+}
+
+.course-info {
+  margin: 0 0 28px;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.course-info > li {
+  display: grid;
+  grid-template-columns: 95px minmax(0, 1fr);
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.field-label {
   color: var(--text-muted);
   font-size: 14px;
   font-weight: 700;
+}
+
+.field-value {
+  min-width: 0;
+}
+
+.ref-list {
+  margin: 6px 0 0 18px;
+  padding: 0;
+}
+
+.ref-list li {
+  margin-bottom: 4px;
+}
+
+.note-links {
+  margin: 0 0 22px;
+  padding-left: 22px;
+}
+
+.note-links li {
+  margin-bottom: 4px;
+}
+
+.course-extra {
+  margin-bottom: 18px;
+}
+
+/* The link collection on the Links page. */
+.links-list {
+  margin: 0;
+  padding-left: 23px;
+}
+
+.links-list > li {
+  margin-bottom: 15px;
+  padding-left: 3px;
+  line-height: 1.65;
+}
+
+.links-list > li:last-child {
+  margin-bottom: 0;
 }
 
 .footer {
@@ -437,24 +501,13 @@ p {
     max-width: 220px;
   }
 
-  .entry {
+  .course-info > li {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 5px;
   }
 
-  .entry-meta {
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .interest-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .link-list li {
-    grid-template-columns: 1fr;
-    gap: 3px;
+  .links-list {
+    padding-left: 20px;
   }
 }
 

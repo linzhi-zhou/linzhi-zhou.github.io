@@ -51,37 +51,3 @@ mediaQuery.addEventListener?.("change", (event) => {
   }
   if (!saved) applyTheme(event.matches ? "dark" : "light");
 });
-
-const sectionLinks = [...document.querySelectorAll(".sidebar-link")];
-
-function setActiveLink(id) {
-  sectionLinks.forEach((link) => {
-    link.classList.toggle("active", link.getAttribute("href") === `#${id}`);
-  });
-}
-
-if ("IntersectionObserver" in window) {
-  const sections = [...document.querySelectorAll(".section")];
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-      const current =
-        visible[0]?.target ||
-        sections.find((section) => section.getBoundingClientRect().top > 0) ||
-        sections[sections.length - 1];
-      if (current) setActiveLink(current.id);
-    },
-    {
-      rootMargin: "-15% 0px -65% 0px",
-      threshold: [0, 0.1, 0.25, 0.5],
-    }
-  );
-  sections.forEach((section) => observer.observe(section));
-}
-
-window.addEventListener("hashchange", () => {
-  const id = window.location.hash.replace("#", "");
-  if (id) setActiveLink(id);
-});
