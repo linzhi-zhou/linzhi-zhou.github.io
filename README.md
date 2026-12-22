@@ -6,7 +6,7 @@ A small static personal homepage built with plain HTML and CSS for GitHub Pages.
 
 - `index.html` — redirects the site root to the About page
 - `about.html` — About me and views on AI
-- `notes.html` — mathematics courses arranged by term in collapsible groups
+- `notes.html` — mathematics notes split into Courses, Seminars, and Summer/Winter Schools
 - `note-*.html` — one page per mathematics course, with a blank course-information and notes template
 - `research.html` — intentionally empty
 - `links.html` — contact information

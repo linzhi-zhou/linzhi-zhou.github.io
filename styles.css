@@ -627,3 +627,14 @@ ol {
   margin: 28px 0 10px;
   font-size: 18px;
 }
+
+
+/* Notes: top-level sections. */
+.notes-section + .notes-section {
+  margin-top: 38px;
+}
+
+.notes-section > h3 {
+  margin: 0;
+  font-size: 19px;
+}
