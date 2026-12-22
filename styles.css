@@ -920,6 +920,17 @@ ol {
   color: var(--accent);
 }
 
+.talk-seminar-title a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.talk-seminar-title a:hover {
+  color: var(--accent);
+}
+
 .talk-detail-title {
   margin: 0 0 4px;
   font-size: 18px;
