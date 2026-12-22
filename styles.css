@@ -937,6 +937,17 @@ ol {
   line-height: 1.45;
 }
 
+.talk-detail-title a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.talk-detail-title a:hover {
+  color: var(--accent);
+}
+
 .talk-program-wrap {
   overflow-x: auto;
 }
