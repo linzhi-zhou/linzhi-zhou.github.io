@@ -638,3 +638,55 @@ ol {
   margin: 0;
   font-size: 19px;
 }
+
+/* Links: heading on the left, contact links on the right. */
+.links-board {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 34px;
+  min-height: 200px;
+  padding: 18px 0 28px;
+}
+
+.links-board h2 {
+  margin: 0;
+  font-size: 44px;
+}
+
+.links-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 30px;
+  font-size: 19px;
+}
+
+.links-row a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.links-row a:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 700px) {
+  .links-board {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    min-height: 0;
+    padding: 12px 0 22px;
+  }
+
+  .links-board h2 {
+    font-size: 36px;
+  }
+
+  .links-row {
+    gap: 14px 22px;
+    font-size: 17px;
+  }
+}
