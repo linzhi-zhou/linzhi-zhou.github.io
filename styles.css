@@ -511,6 +511,10 @@ ol {
   font-size: 12px;
 }
 
+.footer .visitor-count {
+  font-variant-numeric: tabular-nums;
+}
+
 .footer a {
   text-decoration: none;
 }
