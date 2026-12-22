@@ -909,6 +909,17 @@ ol {
   line-height: 1.5;
 }
 
+.talk-venue a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.talk-venue a:hover {
+  color: var(--accent);
+}
+
 .talk-detail-title {
   margin: 0 0 4px;
   font-size: 18px;
