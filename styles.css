@@ -275,6 +275,55 @@ ol {
   border-top: 1px solid var(--border);
 }
 
+.education-section {
+  margin-top: 46px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.education-list {
+  display: grid;
+  gap: 22px;
+  margin-top: 18px;
+}
+
+.education-entry {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+
+.education-kind {
+  padding-top: 3px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.education-details h3 {
+  margin: 0 0 5px;
+  font-size: 19px;
+}
+
+.education-details h3 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.education-details h3 a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.education-years {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
 .ai-section h2 {
   font-size: 23px;
 }
@@ -504,6 +553,15 @@ ol {
   .portrait {
     order: -1;
     max-width: 220px;
+  }
+
+  .education-entry {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .education-kind {
+    padding-top: 0;
   }
 
   .course-info > li {
