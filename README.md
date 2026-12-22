@@ -8,6 +8,8 @@ A small static personal homepage built with plain HTML and CSS for GitHub Pages.
 - `about.html` — About me and views on AI
 - `notes.html` — mathematics notes split into Courses, Seminars, and Summer/Winter Schools
 - `note-*.html` — one page per mathematics course, with a blank course-information and notes template
+- `talk.html` — invited talks
+- `talk-*.html` — talk and seminar detail pages
 - `research.html` — intentionally empty
 - `links.html` — contact information
 - `zh/` — Chinese version of the site, linked from the language button

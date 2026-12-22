@@ -778,6 +778,87 @@ ol {
   color: var(--accent);
 }
 
+/* Talk: invited-talk list and event detail. */
+.talk-page h2 {
+  margin-bottom: 38px;
+  font-size: 30px;
+}
+
+.talk-item + .talk-item {
+  margin-top: 42px;
+}
+
+.talk-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.talk-title a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.talk-title a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.talk-meta {
+  margin: 9px 0 0;
+  font-size: 16px;
+}
+
+.talk-detail-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.talk-program-wrap {
+  overflow-x: auto;
+}
+
+.talk-program {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.talk-program th,
+.talk-program td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.talk-program .talk-session,
+.talk-program .talk-time,
+.talk-program .talk-speaker {
+  white-space: nowrap;
+}
+
+.talk-program th {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.talk-program tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.talk-contact {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
 @media (max-width: 700px) {
   .links-board {
     grid-template-columns: 1fr;
@@ -793,5 +874,13 @@ ol {
   .links-row {
     gap: 14px;
     font-size: 19px;
+  }
+
+  .talk-page h2 {
+    margin-bottom: 30px;
+  }
+
+  .talk-program {
+    min-width: 720px;
   }
 }
