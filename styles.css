@@ -433,6 +433,11 @@ ol {
   margin-bottom: 6px;
 }
 
+.footer .site-credit {
+  margin-top: 2px;
+  font-size: 12px;
+}
+
 .footer a {
   text-decoration: none;
 }
