@@ -5,13 +5,14 @@ A small static personal homepage built with plain HTML and CSS for GitHub Pages.
 ## Pages
 
 - `index.html` — redirects the site root to the About page
-- `about.html` — About me and views on AI
+- `about.html` — About me and education
+- `ai.html` — my views on AI
 - `notes.html` — mathematics notes split into Courses, Seminars, and Summer/Winter Schools
 - `note-*.html` — one page per mathematics course, with a blank course-information and notes template
 - `talk.html` — invited talks
 - `talk-*.html` — talk and seminar detail pages
 - `research.html` — intentionally empty
-- `links.html` — contact information
+- `links.html` — contact information and external links
 - `zh/` — Chinese version of the site, linked from the language button
 
 ## Files
@@ -19,6 +20,8 @@ A small static personal homepage built with plain HTML and CSS for GitHub Pages.
 - `styles.css` — layout, typography, responsive design and dark theme
 - `script.js` — theme switching with localized labels
 - `profile.jpg` — profile image
+- `files/` — PDFs used by notes and talks
+- `assets/logos/` — school emblems
 - `.nojekyll` — publishes the files directly without Jekyll processing
 
 ## Preview locally
