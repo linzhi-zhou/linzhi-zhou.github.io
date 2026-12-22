@@ -345,6 +345,10 @@ ol {
   object-fit: contain;
 }
 
+.education-logo--crest {
+  border-radius: 10px;
+}
+
 .education-institution-text {
   min-width: 0;
 }
