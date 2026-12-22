@@ -743,31 +743,35 @@ ol {
 /* Links: heading on the left, contact links on the right. */
 .links-board {
   display: grid;
-  grid-template-columns: minmax(170px, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
-  gap: 34px;
-  min-height: 200px;
-  padding: 18px 0 28px;
+  gap: 56px;
+  min-height: 320px;
+  padding: 36px 0 72px;
 }
 
 .links-board h2 {
   margin: 0;
-  font-size: 44px;
+  font-size: 64px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
 
 .links-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px 30px;
-  font-size: 19px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 20px;
+  font-size: 22px;
+  line-height: 1.4;
 }
 
 .links-row a {
   color: var(--text);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 6px;
+  text-underline-offset: 8px;
 }
 
 .links-row a:hover {
@@ -783,11 +787,11 @@ ol {
   }
 
   .links-board h2 {
-    font-size: 36px;
+    font-size: 44px;
   }
 
   .links-row {
-    gap: 14px 22px;
-    font-size: 17px;
+    gap: 14px;
+    font-size: 19px;
   }
 }
