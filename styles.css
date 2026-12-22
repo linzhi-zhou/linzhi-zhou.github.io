@@ -396,16 +396,27 @@ ol {
 .course-lines a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
   padding: 10px 6px;
   color: var(--text);
+  font-size: 17px;
   text-decoration: none;
+}
+
+.course-lines a::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .course-lines a::after {
   content: "→";
   flex: none;
+  margin-left: auto;
   color: var(--accent);
   font-size: 14px;
 }
@@ -637,12 +648,12 @@ ol {
 
 /* Notes: collapsible term groups. */
 .notes-groups {
-  margin-top: 8px;
-  border-top: 0;
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
 }
 
 .semester-box {
-  border-bottom: 0;
+  border-bottom: 1px solid var(--border);
 }
 
 .semester-box > summary {
@@ -659,17 +670,6 @@ ol {
 
 .semester-box > summary::-webkit-details-marker {
   display: none;
-}
-
-.semester-box > summary::before {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 11px;
-  border-radius: 50%;
-  background: var(--accent);
-  vertical-align: 0.18em;
 }
 
 .semester-box > summary::after {
@@ -693,7 +693,7 @@ ol {
 }
 
 .semester-box[open] > summary {
-  border-bottom: 0;
+  border-bottom: 1px solid var(--border);
 }
 
 .semester-box .course-lines {
