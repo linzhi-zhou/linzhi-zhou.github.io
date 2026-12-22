@@ -292,7 +292,7 @@ ol {
 
 .education-list {
   display: grid;
-  gap: 22px;
+  gap: 26px;
   margin-top: 18px;
 }
 
@@ -304,17 +304,55 @@ ol {
 }
 
 .education-kind {
-  padding-top: 3px;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .education-details h3 {
-  margin: 0 0 5px;
-  font-size: 19px;
+  margin: 0 0 2px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.education-group-details {
+  min-width: 0;
+}
+
+.education-institution {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.education-institution + .education-institution {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.education-logo {
+  display: block;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: #fff;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+
+.education-institution-text {
+  min-width: 0;
+}
+
+.education-role {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 .education-details h3 a {
@@ -328,9 +366,10 @@ ol {
 }
 
 .education-years {
-  margin: 0;
+  margin: 0 0 2px;
   color: var(--text-muted);
   font-size: 15px;
+  line-height: 1.5;
 }
 
 .ai-section h2 {
