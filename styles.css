@@ -498,6 +498,23 @@ ol {
   min-width: 0;
 }
 
+.teacher-list,
+.reference-list,
+.teacher-line,
+.reference-group,
+.reference-heading,
+.reference-item {
+  display: block;
+}
+
+.teacher-line + .teacher-line {
+  margin-top: 2px;
+}
+
+.reference-group + .reference-group {
+  margin-top: 8px;
+}
+
 .ref-list {
   margin: 6px 0 0 18px;
   padding: 0;
