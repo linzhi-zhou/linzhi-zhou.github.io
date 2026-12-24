@@ -498,6 +498,20 @@ ol {
   min-width: 0;
 }
 
+.course-summary {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.course-summary-line {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.course-summary-line:last-child {
+  margin-bottom: 0;
+}
+
 .teacher-list,
 .reference-list,
 .teacher-line,
