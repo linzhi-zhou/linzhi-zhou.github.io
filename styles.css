@@ -504,8 +504,15 @@ ol {
 }
 
 .course-summary-line {
-  display: block;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.3em;
+  align-items: baseline;
   margin-bottom: 3px;
+}
+
+.course-summary-text {
+  min-width: 0;
 }
 
 .course-summary-line:last-child {
@@ -519,6 +526,23 @@ ol {
 .reference-heading,
 .reference-item {
   display: block;
+}
+
+.reference-group {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.3em;
+  align-items: baseline;
+}
+
+.reference-heading {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.reference-item {
+  grid-column: 2;
+  min-width: 0;
 }
 
 .teacher-line + .teacher-line {
