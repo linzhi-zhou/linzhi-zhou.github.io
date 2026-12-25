@@ -515,6 +515,28 @@ ol {
   min-width: 0;
 }
 
+.numbered-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.3em;
+  row-gap: 2px;
+  align-items: baseline;
+}
+
+.numbered-item {
+  display: contents;
+}
+
+.numbered-number {
+  grid-column: 1;
+  white-space: nowrap;
+}
+
+.numbered-text {
+  grid-column: 2;
+  min-width: 0;
+}
+
 .course-summary-line:last-child {
   margin-bottom: 0;
 }
