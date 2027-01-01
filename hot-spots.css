@@ -143,6 +143,11 @@
   box-shadow: 0 1px 4px var(--shadow);
 }
 
+.lab-tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .lab-stage {
   position: relative;
   width: 100%;
@@ -173,6 +178,11 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.lab-canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
 }
 
 .lab-equation,
@@ -417,6 +427,11 @@
   border-color: var(--accent);
 }
 
+.lab-select-row select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .lab-select-row select:focus-visible,
 .lab-check input:focus-visible,
 .lab-btn:focus-visible,
@@ -471,6 +486,14 @@
   margin-top: 14px;
 }
 
+.lab-button-row[hidden] {
+  display: none;
+}
+
+.lab-button-row + .lab-button-row {
+  margin-top: 7px;
+}
+
 .lab-btn {
   flex: 1 1 0;
   min-width: 0;
@@ -496,6 +519,12 @@
 .lab-btn:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+.lab-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .lab-checks {

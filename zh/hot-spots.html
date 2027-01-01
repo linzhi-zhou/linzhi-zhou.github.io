@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>热斑实验室 · 周麟之</title>
-    <meta name="description" content="一个 AI 生成的小游戏：在平面多边形以及光滑或 Lipschitz 区域上探索 Rauch 的热斑问题，求解 Neumann 特征值与热方程，观察节线与临界点。">
+    <meta name="description" content="一个 AI 生成的小游戏：画出或捏出一个平面多边形，求解 Neumann 特征值与热方程，观察热斑、节线与临界点。">
     <meta name="author" content="周麟之">
     <link rel="canonical" href="https://linzhi-zhou.github.io/zh/hot-spots.html">
     <link rel="alternate" hreflang="en" href="https://linzhi-zhou.github.io/hot-spots.html">
@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../hot-spots.css?v=20270102a">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270102c">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102b" defer></script>
+    <script src="../hot-spots.js?v=20270102d" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -52,7 +52,7 @@
       <header class="lab-hero">
         <p class="lab-eyebrow">AI 生成小游戏</p>
         <h1 class="lab-title">热斑实验室</h1>
-        <p class="lab-lede">捏一个平面多边形，或者从光滑/Lipschitz 测试区域出发，再求解最慢的热模式。看看最热与最冷的点究竟留在边界上，还是躲进了内部。</p>
+        <p class="lab-lede">从一个平面多边形预设出发，或者自己一笔一笔画一个，再求解最慢的热模式。看看最热与最冷的点究竟留在边界上，还是躲进了内部。</p>
       </header>
 
       <section class="lab-card" aria-labelledby="lab-controls-title">
@@ -67,11 +67,12 @@
             <canvas
               class="lab-canvas"
               id="lab-overlay"
+              tabindex="0"
               role="img"
-              aria-label="可拖拽边界顶点的温度场，标有节线与极值点。"
+              aria-label="可拖拽边界顶点的温度场，标有节线与极值点。在多边形绘制模式中，点击可放置顶点。"
             ></canvas>
             <div class="lab-equation" id="lab-equation">−Δu = λ₁u · ∂ₙu = 0</div>
-            <div class="lab-hint" id="lab-hint">拖动边界上的小圆点，捏出新的平面区域。</div>
+            <div class="lab-hint" id="lab-hint">拖动边界顶点，或自己画一个多边形，改出新的平面区域。</div>
           </div>
 
           <div class="lab-readout" aria-live="polite">
@@ -112,7 +113,7 @@
           <section class="lab-group">
             <p class="lab-kicker">区域</p>
             <label class="lab-select-row">
-              <span>平面区域</span>
+              <span>起点形状</span>
               <select id="lab-shape">
                 <option value="triangle">三角形</option>
                 <option value="square">正方形</option>
@@ -120,13 +121,24 @@
                 <option value="star">星形</option>
                 <option value="disk">圆盘</option>
                 <option value="blob">不规则形</option>
+                <option value="custom">自定义多边形</option>
               </select>
             </label>
 
-            <div class="lab-button-row">
+            <div class="lab-button-row" id="lab-shape-actions">
+              <button class="lab-btn" id="lab-draw-shape" type="button">画多边形</button>
               <button class="lab-btn" id="lab-reset-shape" type="button">重置形状</button>
             </div>
-            <p class="lab-note lab-domain-note">这里只考虑平面区域。光滑或 Lipschitz 边界会在有限元网格中用多边形采样。</p>
+            <div class="lab-button-row" id="lab-vertex-tools">
+              <button class="lab-btn" id="lab-insert-point" type="button" aria-pressed="false">插入顶点</button>
+              <button class="lab-btn" id="lab-remove-point" type="button" aria-pressed="false">删除顶点</button>
+            </div>
+            <div class="lab-button-row" id="lab-draw-tools" hidden>
+              <button class="lab-btn" id="lab-undo-point" type="button" disabled>撤销一点</button>
+              <button class="lab-btn" id="lab-finish-shape" type="button" disabled>完成</button>
+              <button class="lab-btn" id="lab-cancel-shape" type="button">取消</button>
+            </div>
+            <p class="lab-note lab-domain-note">这里只考虑多边形区域。可选一个预设，也可以逐点画出自己的多边形，再拖动、插入或删除顶点。自定义多边形必须是简单多边形，暂不支持孔洞；圆盘和不规则形是光滑形状的多边形近似。</p>
           </section>
 
           <section class="lab-group">
@@ -148,7 +160,7 @@
               <button class="lab-btn" id="lab-play" type="button">暂停</button>
               <button class="lab-btn" id="lab-restart" type="button">重置热流</button>
             </div>
-            <p class="lab-note">点击场内加热；按住 Shift 点击则降温。拖动边界圆点可捏形状。</p>
+            <p class="lab-note">点击场内加热；按住 Shift 点击则降温。拖动顶点或改一改多边形，改变区域。</p>
           </section>
 
           <section class="lab-group">
@@ -171,7 +183,7 @@
           </article>
           <article>
             <h3>有限元草图</h3>
-            <p>平面多边形，或者光滑/Lipschitz 测试区域的多边形近似，用 <i>P</i><sub>1</sub> 三角有限元离散。这只是对 Rauch 热斑问题的一次数值探索，不是证明。</p>
+            <p>手画的、预设的，或者用作光滑测试区域近似的简单平面多边形，用 <i>P</i><sub>1</sub> 三角有限元离散。这只是对 Rauch 热斑问题的一次数值探索，不是证明。</p>
           </article>
         </div>
         <p class="lab-footnote">离散误差可以让极值移动一个网格单元。边界/内部的判断只是这个离散模型给出的线索，不是定理。</p>
