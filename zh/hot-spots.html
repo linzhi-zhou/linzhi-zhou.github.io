@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>热斑实验室 · 周麟之</title>
+    <meta name="description" content="一个 AI 生成的小游戏：在平面多边形以及光滑或 Lipschitz 区域上探索 Rauch 的热斑问题，求解 Neumann 特征值与热方程，观察节线与临界点。">
+    <meta name="author" content="周麟之">
+    <link rel="canonical" href="https://linzhi-zhou.github.io/zh/hot-spots.html">
+    <link rel="alternate" hreflang="en" href="https://linzhi-zhou.github.io/hot-spots.html">
+    <meta property="og:title" content="热斑实验室 · 周麟之">
+    <meta property="og:description" content="捏一个平面区域，解热方程，观察最热点与最冷点往哪里迁移。">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://linzhi-zhou.github.io/zh/hot-spots.html">
+    <meta property="og:locale" content="zh_CN">
+    <link rel="icon" type="image/jpeg" href="../profile.jpg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=20261225b">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270102a">
+    <script src="../script.js" defer></script>
+    <script src="../hot-spots.js?v=20270102b" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到正文</a>
+
+    <div class="top-controls">
+      <a class="language-toggle" href="../hot-spots.html" aria-label="切换到英文版" title="切换到英文版">EN</a>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换到深色主题">
+        <span class="theme-icon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+
+    <header class="site-header">
+      <a class="site-title" href="about.html">周麟之</a>
+      <nav class="contact-links" aria-label="联系与外部链接">
+        <a href="mailto:10241510404@stu.ecnu.edu.cn">邮箱</a>
+        <span class="separator" aria-hidden="true">/</span>
+        <a href="https://github.com/linzhi-zhou">GitHub</a>
+        <span class="separator" aria-hidden="true">/</span>
+        <a href="https://www.zhihu.com/people/zhou-lin-zhi-67-45" target="_blank" rel="noopener noreferrer">知乎</a>
+        <span class="separator" aria-hidden="true">/</span>
+        <a href="https://space.bilibili.com/1371108784" target="_blank" rel="noopener noreferrer">哔哩哔哩</a>
+      </nav>
+    </header>
+
+    <main id="main-content" class="lab-page">
+      <p class="back-link"><a href="ai.html">← AI</a></p>
+
+      <header class="lab-hero">
+        <p class="lab-eyebrow">AI 生成小游戏</p>
+        <h1 class="lab-title">热斑实验室</h1>
+        <p class="lab-lede">捏一个平面多边形，或者从光滑/Lipschitz 测试区域出发，再求解最慢的热模式。看看最热与最冷的点究竟留在边界上，还是躲进了内部。</p>
+      </header>
+
+      <section class="lab-card" aria-labelledby="lab-controls-title">
+        <div class="lab-main">
+          <div class="lab-tabs" role="group" aria-label="模拟模式">
+            <button class="lab-tab" type="button" data-field="eigen" aria-pressed="true">热斑模式</button>
+            <button class="lab-tab" type="button" data-field="heat" aria-pressed="false">热流</button>
+          </div>
+
+          <div class="lab-stage" id="lab-stage">
+            <canvas class="lab-canvas" id="lab-field" aria-hidden="true"></canvas>
+            <canvas
+              class="lab-canvas"
+              id="lab-overlay"
+              role="img"
+              aria-label="可拖拽边界顶点的温度场，标有节线与极值点。"
+            ></canvas>
+            <div class="lab-equation" id="lab-equation">−Δu = λ₁u · ∂ₙu = 0</div>
+            <div class="lab-hint" id="lab-hint">拖动边界上的小圆点，捏出新的平面区域。</div>
+          </div>
+
+          <div class="lab-readout" aria-live="polite">
+            <div class="lab-stat">
+              <span id="lab-stat-label">λ₁</span>
+              <strong id="lab-stat-value">…</strong>
+            </div>
+            <div class="lab-stat">
+              <span>最热点</span>
+              <strong id="lab-max-status">…</strong>
+            </div>
+            <div class="lab-stat">
+              <span>最冷点</span>
+              <strong id="lab-min-status">…</strong>
+            </div>
+            <p class="lab-verdict" id="lab-verdict">正在求解最慢的模式…</p>
+          </div>
+
+          <div class="lab-understage">
+            <div class="lab-scale" aria-label="从较冷到较热的颜色标尺">
+              <span>更冷</span>
+              <span class="lab-gradient" aria-hidden="true"></span>
+              <span>更热</span>
+            </div>
+            <div class="lab-legend" aria-label="图例">
+              <span id="legend-iso"><i class="lab-swatch lab-swatch--iso" aria-hidden="true"></i>等温线</span>
+              <span><i class="lab-swatch lab-swatch--nodal" aria-hidden="true"></i>节线</span>
+              <span><i class="lab-swatch lab-swatch--max" aria-hidden="true"></i>最大</span>
+              <span><i class="lab-swatch lab-swatch--min" aria-hidden="true"></i>最小</span>
+              <span id="legend-critical"><i class="lab-swatch lab-swatch--saddle" aria-hidden="true"></i>鞍点</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="lab-panel" aria-labelledby="lab-controls-title">
+          <h2 id="lab-controls-title" class="visually-hidden">实验控制</h2>
+
+          <section class="lab-group">
+            <p class="lab-kicker">区域</p>
+            <label class="lab-select-row">
+              <span>平面区域</span>
+              <select id="lab-shape">
+                <option value="triangle">三角形</option>
+                <option value="square">正方形</option>
+                <option value="pentagon">五边形</option>
+                <option value="star">星形</option>
+                <option value="disk">圆盘</option>
+                <option value="blob">不规则形</option>
+              </select>
+            </label>
+
+            <div class="lab-button-row">
+              <button class="lab-btn" id="lab-reset-shape" type="button">重置形状</button>
+            </div>
+            <p class="lab-note lab-domain-note">这里只考虑平面区域。光滑或 Lipschitz 边界会在有限元网格中用多边形采样。</p>
+          </section>
+
+          <section class="lab-group">
+            <p class="lab-kicker">图层</p>
+            <div class="lab-checks">
+              <label class="lab-check"><input id="lab-show-iso" type="checkbox" checked><span>等温线</span></label>
+              <label class="lab-check"><input id="lab-show-nodal" type="checkbox" checked><span>节线</span></label>
+              <label class="lab-check"><input id="lab-show-critical" type="checkbox" checked><span>临界点</span></label>
+            </div>
+          </section>
+
+          <section class="lab-group lab-heat-controls" id="lab-heat-controls" hidden>
+            <p class="lab-kicker">添加热源</p>
+            <div class="lab-segmented" role="group" aria-label="热源符号">
+              <button type="button" data-sign="1" aria-pressed="true">热</button>
+              <button type="button" data-sign="-1" aria-pressed="false">冷</button>
+            </div>
+            <div class="lab-button-row">
+              <button class="lab-btn" id="lab-play" type="button">暂停</button>
+              <button class="lab-btn" id="lab-restart" type="button">重置热流</button>
+            </div>
+            <p class="lab-note">点击场内加热；按住 Shift 点击则降温。拖动边界圆点可捏形状。</p>
+          </section>
+
+          <section class="lab-group">
+            <p class="lab-kicker">读图</p>
+            <p class="lab-note">颜色表示去掉平均值后的温度扰动 <i>u</i>。第一非零 Neumann 特征模态，是热扩散到最后仍然残留的最慢模式。</p>
+          </section>
+        </aside>
+      </section>
+
+      <section class="lab-explainer" aria-labelledby="lab-about">
+        <h2 id="lab-about">这张图在画什么？</h2>
+        <div class="lab-note-grid">
+          <article>
+            <h3>最慢的散热方式</h3>
+            <p>边界绝热时 <i>∂ₙu = 0</i>，任何温度不平衡最终都会趋向第一非零 Neumann 特征函数：<i>−Δu = λ₁u</i>。它的两个极值，就是 Rauch 的热斑问题关心的对象。</p>
+          </article>
+          <article>
+            <h3>图层的含义</h3>
+            <p>细线是等温线，粗深色线是节线 <i>u = 0</i>。带标签的圆环标出全局最大与最小点；较小的实心点和菱形标出其他局部极值点与鞍点。</p>
+          </article>
+          <article>
+            <h3>有限元草图</h3>
+            <p>平面多边形，或者光滑/Lipschitz 测试区域的多边形近似，用 <i>P</i><sub>1</sub> 三角有限元离散。这只是对 Rauch 热斑问题的一次数值探索，不是证明。</p>
+          </article>
+        </div>
+        <p class="lab-footnote">离散误差可以让极值移动一个网格单元。边界/内部的判断只是这个离散模型给出的线索，不是定理。</p>
+      </section>
+
+      <footer class="footer">
+        <p class="visitor-count">访客：<span id="busuanzi_site_pv">…</span></p>
+        <p>© 2026 周麟之</p>
+        <p class="site-credit">本网站由华东师大校园大模型 ecnu-max（DeepSeek 4.1 Flash 1214）制作。</p>
+      </footer>
+    </main>
+    <script defer src="https://cdn.busuanzi.cc/busuanzi/3.6.9/busuanzi.min.js"></script>
+  </body>
+</html>
