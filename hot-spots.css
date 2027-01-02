@@ -532,6 +532,40 @@
   margin-top: 14px;
 }
 
+.lab-tool-scroll {
+  max-height: clamp(280px, 56vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px 7px 5px 3px;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.lab-tool-scroll:focus-visible {
+  border-radius: 7px;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.lab-tool-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.lab-tool-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lab-tool-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid var(--background-soft);
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.lab-tool-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
 .lab-tool-heading {
   margin: 0 0 7px;
   color: var(--text);
@@ -588,6 +622,53 @@
   flex: none;
   width: 28px;
   height: 28px;
+}
+
+.lab-sides-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 11px;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.lab-sides-row[hidden] {
+  display: none;
+}
+
+.lab-sides-row label {
+  font-weight: 600;
+}
+
+.lab-sides-row input {
+  width: 70px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.lab-sides-row input:hover {
+  border-color: var(--accent);
+}
+
+.lab-sides-row input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lab-sides-row + .lab-button-row {
+  margin-top: 8px;
+}
+
+.lab-domain-note {
+  margin-top: 13px;
 }
 
 .lab-checks {

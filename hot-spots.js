@@ -17,13 +17,12 @@
     minStatus: $("lab-min-status"),
     verdict: $("lab-verdict"),
     tabs: Array.from(document.querySelectorAll(".lab-tab")),
-    toolMove: $("lab-tool-move"),
-    resetShape: $("lab-reset-shape"),
-    drawShape: $("lab-draw-shape"),
-    insertPoint: $("lab-insert-point"),
-    removePoint: $("lab-remove-point"),
+    toolButtons: Array.from(document.querySelectorAll("[data-tool]")),
+    undo: $("lab-undo"),
+    redo: $("lab-redo"),
+    sidesRow: $("lab-sides-row"),
+    sides: $("lab-sides"),
     drawTools: $("lab-draw-tools"),
-    undoPoint: $("lab-undo-point"),
     finishShape: $("lab-finish-shape"),
     cancelShape: $("lab-cancel-shape"),
     showIso: $("lab-show-iso"),
@@ -75,18 +74,72 @@
         minLabel: "最小",
         play: "继续",
         pause: "暂停",
-        vertexLabel: "顶点",
-        drawHint: "多边形模式 · 点击画布添加顶点。",
-        drawPrompt: "依次点击放置顶点；点第一个顶点或按 Enter 闭合。",
-        drawInvalid: "这个多边形自交或已经塌缩。撤销一点，或移动顶点。",
-        insertHint: "在区域内或外点击；最近的一条边会被拆开并与新顶点连接。",
-        removeHint: "点击一个顶点删除它；至少保留三个顶点。",
-        customHint: "拖动顶点改形；用“插入顶点”加点，用“删除顶点”删点。",
-        toolError: "这次编辑会让多边形自交。",
-        atLeastThree: "多边形至少需要三个顶点。",
-        maxVertices: "这个编辑器最多支持 64 个顶点。",
         eqEigen: "−Δu = λ₁u · ∂ₙu = 0",
         eqHeat: "∂ₜu = Δu · ∂ₙu = 0",
+        vertexLabel: "顶点",
+        objectLabel: "对象",
+        radiusLabel: "半径",
+        angleLabel: "扇形角度",
+        regionLabel: "区域",
+        tool: {
+          move: "拖动点。热流模式下，点击场内添加热源。",
+          point: "点击空白处加点；点击对象可让点留在该对象上。",
+          select: "点击一个对象来选取。选中的闭合图形会成为热斑区域。",
+          delete: "点击一个对象，删除它以及依赖它的对象。",
+          midpoint: "点击两个点、一条多边形边，或一个圆、圆弧、扇形。",
+          perpendicular: "先点击直线或边，再点击一个点。",
+          parallel: "先点击直线或边，再点击一个点。",
+          "perp-bisector": "点击两个点或一条多边形边。",
+          "angle-bisector": "点击三个点（中间那个是顶点），或点击两条直线。",
+          tangents: "点击一个点，以及一个圆、圆弧或扇形。",
+          polygon: "依次点击各个顶点；点第一个顶点或按 Enter 闭合。",
+          "regular-polygon": "点击两个相邻顶点，完成正多边形。",
+          circle: "点击圆心，再点击圆上一点。",
+          arc: "点击圆心、起点，再点击终点方向。",
+          sector: "点击圆心、起点，再点击终点方向。",
+        },
+        step: {
+          midpointSecond: "中点：点击第二个点。",
+          perpendicularPoint: "垂线：点击点。",
+          perpendicularBase: "垂线：点击直线或边。",
+          parallelPoint: "平行线：点击点。",
+          parallelBase: "平行线：点击直线或边。",
+          perpBisectorSecond: "垂直平分线：点击第二个点。",
+          angleVertex: "角平分线：点击顶点。",
+          angleThird: "角平分线：点击第三个点。",
+          angleSecondLine: "角平分线：点击第二条直线。",
+          tangentsPoint: "切线：点击这个点。",
+          tangentsCircle: "切线：点击一个圆、圆弧或扇形。",
+          polygonMore: (count) => `已有 ${count} 个顶点；继续点击，或点击第一个顶点闭合。`,
+          regularSecond: "正多边形：点击第二个顶点。",
+          circlePoint: "圆：点击圆上一点。",
+          arcStart: "圆弧：点击起点。",
+          arcEnd: "圆弧：点击终点方向。",
+          sectorStart: "扇形：点击起点。",
+          sectorEnd: "扇形：点击终点方向。",
+        },
+        message: {
+          polygonInvalid: "这个多边形自交或已经塌缩，不能作为区域。",
+          polygonTooMany: "这里最多支持 64 个多边形顶点。",
+          distinctPoints: "请选择两个不同的点。",
+          tangentInside: "这个点在圆内，所以没有切线。",
+          parallelLines: "这两条直线平行，角平分线没有交点。",
+          differentLines: "请选择另一条直线。",
+          needLine: "请点击一条直线或多边形边。",
+          needCircle: "请点击一个圆、圆弧或扇形。",
+          needPoint: "请点击一个点。",
+          needThreePoints: "需要三个点。",
+          polygonNeedThree: "多边形至少需要三个点。",
+          sidesInvalid: "请输入 3 到 64 之间的整数边数。",
+          pointExists: "这里已经有一个点。",
+          centerSelected: "圆心已经是一个点；已将它高亮。",
+          arcDegenerate: "换一个终点方向。",
+          circleDegenerate: "换一个点作为半径端点。",
+          invalidRegion: "这个图形不是求解器可用的简单闭合区域。",
+          noRegion: "画一个闭合的多边形、圆或扇形，求解热斑。",
+          meshFailed: "求解器无法为这个图形划分网格，试试更简单的闭合区域。",
+          invalidConstruction: "当前对象无法完成这个作图。",
+        },
       }
     : {
         solving: "Solving the slow mode…",
@@ -103,26 +156,88 @@
         minLabel: "min",
         play: "Play",
         pause: "Pause",
-        vertexLabel: "Vertices",
-        drawHint: "Polygon mode · click the stage to add vertices.",
-        drawPrompt: "Click to place vertices in order; click the first vertex or press Enter to close.",
-        drawInvalid: "That polygon crosses itself or has collapsed. Undo a point, or move a vertex.",
-        insertHint: "Click inside or outside the region. The nearest boundary edge splits and joins the new vertex.",
-        removeHint: "Click a vertex to remove it. At least three vertices must remain.",
-        customHint: "Drag a vertex to reshape the polygon. Use Insert point to split an edge and Delete point to remove a vertex.",
-        toolError: "That edit would make the polygon cross itself.",
-        atLeastThree: "A polygon needs at least three vertices.",
-        maxVertices: "This editor supports up to 64 vertices.",
         eqEigen: "−Δu = λ₁u · ∂ₙu = 0",
         eqHeat: "∂ₜu = Δu · ∂ₙu = 0",
+        vertexLabel: "Vertices",
+        objectLabel: "Objects",
+        radiusLabel: "Radius",
+        angleLabel: "Sector angle",
+        regionLabel: "Region",
+        tool: {
+          move: "Drag a point. In heat mode, click the field to add a source.",
+          point: "Click to add a point; click an object to keep it on that object.",
+          select: "Click an object to select it. A closed shape becomes the hot-spot region.",
+          delete: "Click an object to delete it and the objects built from it.",
+          midpoint: "Click two points, a polygon edge, or a circle, arc or sector.",
+          perpendicular: "Click a line or edge, then a point.",
+          parallel: "Click a line or edge, then a point.",
+          "perp-bisector": "Click two points or a polygon edge.",
+          "angle-bisector": "Click three points (the middle one is the vertex), or two lines.",
+          tangents: "Click a point and a circle, arc or sector.",
+          polygon: "Click points in order; click the first point or press Enter to close.",
+          "regular-polygon": "Click two adjacent vertices for a regular polygon.",
+          circle: "Click the center, then a point on the circle.",
+          arc: "Click the center, a start point, then an end direction.",
+          sector: "Click the center, a start point, then an end direction.",
+        },
+        step: {
+          midpointSecond: "Midpoint: click the second point.",
+          perpendicularPoint: "Perpendicular: click the point.",
+          perpendicularBase: "Perpendicular: click the line or edge.",
+          parallelPoint: "Parallel: click the point.",
+          parallelBase: "Parallel: click the line or edge.",
+          perpBisectorSecond: "Perpendicular bisector: click the second point.",
+          angleVertex: "Angle bisector: click the vertex.",
+          angleThird: "Angle bisector: click the third point.",
+          angleSecondLine: "Angle bisector: click the second line.",
+          tangentsPoint: "Tangents: click the point.",
+          tangentsCircle: "Tangents: click a circle, arc or sector.",
+          polygonMore: (count) =>
+            `${count} vertices. Click more, or click the first point to close.`,
+          regularSecond: "Regular polygon: click the second vertex.",
+          circlePoint: "Circle: click a point on the circle.",
+          arcStart: "Arc: click the start point.",
+          arcEnd: "Arc: click the end direction.",
+          sectorStart: "Sector: click the start point.",
+          sectorEnd: "Sector: click the end direction.",
+        },
+        message: {
+          polygonInvalid: "That polygon crosses itself or has collapsed, so it cannot be a region.",
+          polygonTooMany: "This lab supports up to 64 polygon vertices.",
+          distinctPoints: "Choose two different points.",
+          tangentInside: "That point is inside the circle, so there is no tangent.",
+          parallelLines: "Those lines are parallel, so their angle bisector is undefined.",
+          differentLines: "Choose a different line.",
+          needLine: "Click a straight line or a polygon edge.",
+          needCircle: "Click a circle, arc or sector.",
+          needPoint: "Click a point.",
+          needThreePoints: "Three points are needed.",
+          polygonNeedThree: "A polygon needs at least three points.",
+          sidesInvalid: "Choose a whole number of sides from 3 to 64.",
+          pointExists: "A point is already there.",
+          centerSelected: "The center is already a point; it is highlighted.",
+          arcDegenerate: "Choose a different end direction.",
+          circleDegenerate: "Choose a different point for the radius.",
+          invalidRegion: "This shape is not a simple closed region for the solver.",
+          noRegion: "Draw a closed polygon, circle or sector to solve its hot spots.",
+          meshFailed: "The solver could not mesh this shape. Try a simpler closed region.",
+          invalidConstruction: "That construction is not valid with the chosen objects.",
+        },
       };
 
   const state = {
     handles: [],
-    customPolygon: null,
-    drawing: null,
-    vertexTool: null,
+    objects: [],
+    activeRegionId: null,
+    meshRegionId: null,
+    tool: "polygon",
+    draft: null,
+    selection: null,
+    regularSides: 6,
+    undoStack: [],
+    redoStack: [],
     editMessage: "",
+    messageTimer: null,
     subdiv: 12,
     field: "eigen",
     showIso: true,
@@ -145,10 +260,13 @@
     fieldData: null,
     analysis: null,
     sourceMean: 0,
-    hoverHandle: -1,
     interaction: null,
     previewing: false,
+    pointer: null,
   };
+
+  let nextObjectId = 1;
+  let byId = new Map();
 
   let view = { w: 0, h: 0, cx: 0, cy: 0, scale: 1 };
   let fieldQx = 1;
@@ -235,8 +353,10 @@
       nodalHalo: parseColor(cssVar("--lab-nodal-halo")),
       text: parseColor(cssVar("--text")),
       background: parseColor(cssVar("--background")),
+      accent: parseColor(cssVar("--accent")),
     };
     buildLut();
+    rasterDirty = true;
   }
 
   function buildLut() {
@@ -370,6 +490,647 @@
     }
     return polygonIsSimple(handles);
   }
+
+  const GEOM_EPS = 1e-9;
+
+  function finitePoint(point) {
+    return point && Number.isFinite(point.x) && Number.isFinite(point.y);
+  }
+
+  function unitVector(x, y) {
+    const length = Math.hypot(x, y);
+    if (!Number.isFinite(length) || length < GEOM_EPS) return null;
+    return { x: x / length, y: y / length };
+  }
+
+  function normalizeAngle(angle) {
+    const turned = angle % TAU;
+    return turned < 0 ? turned + TAU : turned;
+  }
+
+  function sweptAngle(a0, a1) {
+    return normalizeAngle(a1 - a0);
+  }
+
+  function isEdgeRef(ref) {
+    return (
+      ref &&
+      typeof ref === "object" &&
+      Number.isFinite(ref.edge) &&
+      Number.isFinite(ref.index)
+    );
+  }
+
+  function addRefDependency(ref, dependencies) {
+    if (isEdgeRef(ref)) dependencies.add(ref.edge);
+    else if (Number.isFinite(ref)) dependencies.add(ref);
+  }
+
+  function isClosedRegionObject(object) {
+    return (
+      object &&
+      (object.type === "polygon" || object.type === "circle" || object.type === "sector")
+    );
+  }
+
+  function addObject(definition) {
+    const object = Object.assign({ id: nextObjectId }, definition);
+    nextObjectId += 1;
+    state.objects.push(object);
+    return object;
+  }
+
+  function polygonPointObjects(polygon) {
+    if (!polygon || polygon.type !== "polygon" || !Array.isArray(polygon.points)) return null;
+    const points = [];
+    for (const id of polygon.points) {
+      const point = byId.get(id);
+      if (!point || point.type !== "point" || !point.valid) return null;
+      points.push(point);
+    }
+    return points.length >= 3 ? points : null;
+  }
+
+  function lineFromRef(ref) {
+    if (isEdgeRef(ref)) {
+      const polygon = byId.get(ref.edge);
+      const points = polygonPointObjects(polygon);
+      if (!points || ref.index < 0 || ref.index >= points.length) return null;
+      const a = points[ref.index];
+      const b = points[(ref.index + 1) % points.length];
+      const direction = unitVector(b.x - a.x, b.y - a.y);
+      if (!direction) return null;
+      return {
+        px: a.x,
+        py: a.y,
+        dx: direction.x,
+        dy: direction.y,
+        a,
+        b,
+        kind: "edge",
+        object: polygon,
+        index: ref.index,
+      };
+    }
+    if (!Number.isFinite(ref)) return null;
+    const object = byId.get(ref);
+    if (!object || object.type !== "line" || !object.valid) return null;
+    const direction = unitVector(object.dx, object.dy);
+    if (!direction || !Number.isFinite(object.px) || !Number.isFinite(object.py)) return null;
+    return {
+      px: object.px,
+      py: object.py,
+      dx: direction.x,
+      dy: direction.y,
+      kind: "line",
+      object,
+    };
+  }
+
+  function circleFromRef(ref) {
+    if (!Number.isFinite(ref)) return null;
+    const object = byId.get(ref);
+    if (
+      !object ||
+      !object.valid ||
+      (object.type !== "circle" && object.type !== "arc" && object.type !== "sector")
+    ) {
+      return null;
+    }
+    return object;
+  }
+
+  function pathFromRef(ref) {
+    const line = lineFromRef(ref);
+    if (line) {
+      return line.kind === "edge"
+        ? { kind: "edge", px: line.px, py: line.py, dx: line.dx, dy: line.dy, a: line.a, b: line.b }
+        : { kind: "line", px: line.px, py: line.py, dx: line.dx, dy: line.dy };
+    }
+    if (!Number.isFinite(ref)) return null;
+    const object = byId.get(ref);
+    if (!object || !object.valid) return null;
+    if (object.type === "circle") {
+      return { kind: "circle", cx: object.cx, cy: object.cy, r: object.r };
+    }
+    if (object.type === "arc") {
+      return {
+        kind: "arc",
+        cx: object.cx,
+        cy: object.cy,
+        r: object.r,
+        a0: object.a0,
+        sweep: object.sweep,
+      };
+    }
+    if (object.type === "sector") {
+      return {
+        kind: "sector",
+        cx: object.cx,
+        cy: object.cy,
+        r: object.r,
+        a0: object.a0,
+        sweep: object.sweep,
+      };
+    }
+    return null;
+  }
+
+  function pointFromPath(path, parameter) {
+    if (!path) return null;
+    if (path.kind === "line") {
+      return { x: path.px + path.dx * parameter, y: path.py + path.dy * parameter };
+    }
+    if (path.kind === "edge") {
+      const t = clamp(parameter, 0, 1);
+      return { x: path.a.x + (path.b.x - path.a.x) * t, y: path.a.y + (path.b.y - path.a.y) * t };
+    }
+    if (path.kind === "circle") {
+      return {
+        x: path.cx + Math.cos(parameter) * path.r,
+        y: path.cy + Math.sin(parameter) * path.r,
+      };
+    }
+    if (path.kind === "arc" || path.kind === "sector") {
+      const angle = path.a0 + path.sweep * clamp(parameter, 0, 1);
+      return {
+        x: path.cx + Math.cos(angle) * path.r,
+        y: path.cy + Math.sin(angle) * path.r,
+      };
+    }
+    return null;
+  }
+
+  function pathParameterFromPoint(path, x, y) {
+    if (!path) return null;
+    if (path.kind === "line") {
+      return (x - path.px) * path.dx + (y - path.py) * path.dy;
+    }
+    if (path.kind === "edge") {
+      const ux = path.b.x - path.a.x;
+      const uy = path.b.y - path.a.y;
+      const length2 = ux * ux + uy * uy;
+      if (length2 < GEOM_EPS) return 0;
+      return clamp(((x - path.a.x) * ux + (y - path.a.y) * uy) / length2, 0, 1);
+    }
+    if (path.kind === "circle") {
+      return normalizeAngle(Math.atan2(y - path.cy, x - path.cx));
+    }
+    if (path.kind === "arc" || path.kind === "sector") {
+      const angle = normalizeAngle(Math.atan2(y - path.cy, x - path.cx));
+      const offset = normalizeAngle(angle - path.a0);
+      if (offset <= path.sweep) return clamp(offset / Math.max(path.sweep, GEOM_EPS), 0, 1);
+      const gap = TAU - path.sweep;
+      return offset - path.sweep < gap - (offset - path.sweep) ? 1 : 0;
+    }
+    return null;
+  }
+
+  function evaluatePoint(object) {
+    object.valid = false;
+    if (object.kind === "free") {
+      object.valid = Number.isFinite(object.x) && Number.isFinite(object.y);
+      return;
+    }
+    if (object.kind === "onObject") {
+      const path = pathFromRef(object.ref);
+      const point = path && pathParameterFromPoint(path, object.x, object.y) !== null
+        ? pointFromPath(path, object.param)
+        : null;
+      if (!point || !finitePoint(point)) return;
+      object.x = point.x;
+      object.y = point.y;
+      object.valid = true;
+      return;
+    }
+    if (object.kind === "midpoint") {
+      if (isEdgeRef(object.ref)) {
+        const polygon = byId.get(object.ref.edge);
+        const points = polygonPointObjects(polygon);
+        if (!points || object.ref.index >= points.length) return;
+        const a = points[object.ref.index];
+        const b = points[(object.ref.index + 1) % points.length];
+        object.x = (a.x + b.x) / 2;
+        object.y = (a.y + b.y) / 2;
+        object.valid = true;
+        return;
+      }
+      const a = byId.get(object.a);
+      const b = byId.get(object.b);
+      if (!a || !b || !a.valid || !b.valid) return;
+      object.x = (a.x + b.x) / 2;
+      object.y = (a.y + b.y) / 2;
+      object.valid = true;
+      return;
+    }
+    if (object.kind === "center") {
+      const circle = circleFromRef(object.ref);
+      if (!circle) return;
+      object.x = circle.cx;
+      object.y = circle.cy;
+      object.valid = true;
+      return;
+    }
+    if (object.kind === "regularVertex") {
+      const a = byId.get(object.a);
+      const b = byId.get(object.b);
+      if (!a || !b || !a.valid || !b.valid) return;
+      const sides = Math.round(object.sides);
+      const index = Math.round(object.index);
+      if (sides < 3 || index < 2 || index >= sides) return;
+      const turn = TAU / sides;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      let x = a.x + dx;
+      let y = a.y + dy;
+      for (let step = 1; step < index; step += 1) {
+        const cos = Math.cos(step * turn);
+        const sin = Math.sin(step * turn);
+        x += dx * cos - dy * sin;
+        y += dx * sin + dy * cos;
+      }
+      object.x = x;
+      object.y = y;
+      object.valid = true;
+    }
+  }
+
+  function evaluateLine(object) {
+    object.valid = false;
+    if (object.kind === "perpendicular" || object.kind === "parallel") {
+      const base = lineFromRef(object.base);
+      const point = byId.get(object.point);
+      if (!base || !point || !point.valid) return;
+      const dx = object.kind === "perpendicular" ? -base.dy : base.dx;
+      const dy = object.kind === "perpendicular" ? base.dx : base.dy;
+      object.px = point.x;
+      object.py = point.y;
+      object.dx = dx;
+      object.dy = dy;
+      object.valid = true;
+      return;
+    }
+    if (object.kind === "perp-bisector") {
+      let a = null;
+      let b = null;
+      if (isEdgeRef(object.base)) {
+        const polygon = byId.get(object.base.edge);
+        const points = polygonPointObjects(polygon);
+        if (points && object.base.index < points.length) {
+          a = points[object.base.index];
+          b = points[(object.base.index + 1) % points.length];
+        }
+      } else {
+        const candidateA = byId.get(object.a);
+        const candidateB = byId.get(object.b);
+        if (candidateA && candidateB && candidateA.valid && candidateB.valid) {
+          a = candidateA;
+          b = candidateB;
+        }
+      }
+      if (!a || !b) return;
+      const direction = unitVector(b.x - a.x, b.y - a.y);
+      if (!direction) return;
+      object.px = (a.x + b.x) / 2;
+      object.py = (a.y + b.y) / 2;
+      object.dx = -direction.y;
+      object.dy = direction.x;
+      object.valid = true;
+      return;
+    }
+    if (object.kind === "angle-bisector") {
+      const a = byId.get(object.a);
+      const vertex = byId.get(object.b);
+      const c = byId.get(object.c);
+      if (!a || !vertex || !c || !a.valid || !vertex.valid || !c.valid) return;
+      const u = unitVector(a.x - vertex.x, a.y - vertex.y);
+      const v = unitVector(c.x - vertex.x, c.y - vertex.y);
+      if (!u || !v) return;
+      let direction = unitVector(u.x + v.x, u.y + v.y);
+      if (!direction) direction = { x: -u.y, y: u.x };
+      if (!direction) return;
+      object.px = vertex.x;
+      object.py = vertex.y;
+      object.dx = direction.x;
+      object.dy = direction.y;
+      object.valid = true;
+      return;
+    }
+    if (object.kind === "bisector-lines") {
+      const lineA = lineFromRef(object.lineA);
+      const lineB = lineFromRef(object.lineB);
+      if (!lineA || !lineB) return;
+      const determinant = lineA.dx * lineB.dy - lineA.dy * lineB.dx;
+      if (Math.abs(determinant) < 1e-8) return;
+      const t =
+        ((lineB.px - lineA.px) * lineB.dy - (lineB.py - lineA.py) * lineB.dx) /
+        determinant;
+      const px = lineA.px + lineA.dx * t;
+      const py = lineA.py + lineA.dy * t;
+      const sign = object.branch === 1 ? -1 : 1;
+      const direction = unitVector(lineA.dx + sign * lineB.dx, lineA.dy + sign * lineB.dy);
+      if (!direction) return;
+      object.px = px;
+      object.py = py;
+      object.dx = direction.x;
+      object.dy = direction.y;
+      object.valid = true;
+      return;
+    }
+    if (object.kind === "tangent") {
+      const circle = circleFromRef(object.base);
+      const point = byId.get(object.point);
+      if (!circle || !point || !point.valid) return;
+      const vx = point.x - circle.cx;
+      const vy = point.y - circle.cy;
+      const d2 = vx * vx + vy * vy;
+      const r2 = circle.r * circle.r;
+      if (d2 < r2 - 1e-8) return;
+      if (Math.abs(d2 - r2) <= 1e-8) {
+        if (object.branch === 1) return;
+        const direction = unitVector(-vy, vx);
+        if (!direction) return;
+        object.px = point.x;
+        object.py = point.y;
+        object.dx = direction.x;
+        object.dy = direction.y;
+        object.valid = true;
+        return;
+      }
+      const root = Math.sqrt(Math.max(0, d2 - r2));
+      const sign = object.branch === 1 ? -1 : 1;
+      const tx = (r2 * vx + sign * circle.r * root * vy) / d2;
+      const ty = (r2 * vy - sign * circle.r * root * vx) / d2;
+      const targetX = circle.cx + tx;
+      const targetY = circle.cy + ty;
+      const direction = unitVector(targetX - point.x, targetY - point.y);
+      if (!direction) return;
+      object.px = point.x;
+      object.py = point.y;
+      object.dx = direction.x;
+      object.dy = direction.y;
+      object.valid = true;
+    }
+  }
+
+  function evaluateAllObjects() {
+    byId = new Map();
+    for (const object of state.objects) byId.set(object.id, object);
+    for (const object of state.objects) {
+      object.valid = false;
+      if (object.type === "point") evaluatePoint(object);
+      else if (object.type === "line") evaluateLine(object);
+      else if (object.type === "circle") {
+        const center = byId.get(object.center);
+        const through = byId.get(object.through);
+        if (!center || !through || !center.valid || !through.valid) continue;
+        const radius = Math.hypot(through.x - center.x, through.y - center.y);
+        if (!Number.isFinite(radius) || radius < 1e-6) continue;
+        object.cx = center.x;
+        object.cy = center.y;
+        object.r = radius;
+        object.valid = true;
+      } else if (object.type === "arc" || object.type === "sector") {
+        const center = byId.get(object.center);
+        const start = byId.get(object.start);
+        const end = byId.get(object.end);
+        if (!center || !start || !end || !center.valid || !start.valid || !end.valid) {
+          continue;
+        }
+        const startX = start.x - center.x;
+        const startY = start.y - center.y;
+        const endX = end.x - center.x;
+        const endY = end.y - center.y;
+        const radius = Math.hypot(startX, startY);
+        if (radius < 1e-6 || Math.hypot(endX, endY) < 1e-6) continue;
+        const a0 = Math.atan2(startY, startX);
+        const a1 = Math.atan2(endY, endX);
+        const sweep = sweptAngle(a0, a1);
+        if (sweep < 1e-6) continue;
+        object.cx = center.x;
+        object.cy = center.y;
+        object.r = radius;
+        object.a0 = a0;
+        object.sweep = sweep;
+        object.valid = true;
+      } else if (object.type === "polygon") {
+        object.valid = polygonPointObjects(object) !== null;
+      }
+    }
+  }
+
+  function objectDependencies(object) {
+    const dependencies = new Set();
+    if (object.type === "point") {
+      if (object.kind === "onObject" || object.kind === "center") {
+        addRefDependency(object.ref, dependencies);
+      } else if (object.kind === "midpoint") {
+        if (isEdgeRef(object.ref)) addRefDependency(object.ref, dependencies);
+        else {
+          if (Number.isFinite(object.a)) dependencies.add(object.a);
+          if (Number.isFinite(object.b)) dependencies.add(object.b);
+        }
+      } else if (object.kind === "regularVertex") {
+        if (Number.isFinite(object.a)) dependencies.add(object.a);
+        if (Number.isFinite(object.b)) dependencies.add(object.b);
+      }
+    } else if (object.type === "line") {
+      addRefDependency(object.base, dependencies);
+      if (Number.isFinite(object.point)) dependencies.add(object.point);
+      if (Number.isFinite(object.a)) dependencies.add(object.a);
+      if (Number.isFinite(object.b)) dependencies.add(object.b);
+      if (Number.isFinite(object.c)) dependencies.add(object.c);
+      addRefDependency(object.lineA, dependencies);
+      addRefDependency(object.lineB, dependencies);
+    } else if (object.type === "circle") {
+      dependencies.add(object.center);
+      dependencies.add(object.through);
+    } else if (object.type === "arc" || object.type === "sector") {
+      dependencies.add(object.center);
+      dependencies.add(object.start);
+      dependencies.add(object.end);
+    } else if (object.type === "polygon") {
+      for (const id of object.points) dependencies.add(id);
+    }
+    return dependencies;
+  }
+
+  function dependentClosure(rootIds) {
+    const doomed = new Set();
+    const queue = rootIds.filter((id) => Number.isFinite(id));
+    while (queue.length) {
+      const id = queue.pop();
+      if (doomed.has(id)) continue;
+      doomed.add(id);
+      for (const object of state.objects) {
+        if (doomed.has(object.id)) continue;
+        if (objectDependencies(object).has(id)) queue.push(object.id);
+      }
+    }
+    return doomed;
+  }
+
+  function activeRegionObject() {
+    return state.activeRegionId === null ? null : byId.get(state.activeRegionId) || null;
+  }
+
+  function chooseActiveRegionFallback() {
+    if (state.activeRegionId !== null) {
+      const current = byId.get(state.activeRegionId);
+      if (isClosedRegionObject(current) && current.valid && regionBoundary(current)) return;
+    }
+    let fallback = null;
+    for (const object of state.objects) {
+      if (isClosedRegionObject(object) && object.valid && regionBoundary(object)) fallback = object;
+    }
+    state.activeRegionId = fallback ? fallback.id : null;
+  }
+
+  function circularSegments(radius) {
+    return clamp(Math.round((TAU * radius) / 0.08), 12, 64);
+  }
+
+  function sectorSegments(radius, sweep) {
+    return clamp(Math.round((sweep * radius) / 0.08), 6, 62);
+  }
+
+  function regionBoundary(object) {
+    if (!object || !object.valid) return null;
+    if (object.type === "polygon") {
+      const points = polygonPointObjects(object);
+      if (!points) return null;
+      const boundary = points.map((point) => ({ x: point.x, y: point.y }));
+      return polygonIsValid(boundary) ? boundary : null;
+    }
+    if (object.type === "circle") {
+      if (object.r < 1e-6) return null;
+      const segments = circularSegments(object.r);
+      const boundary = [];
+      for (let i = 0; i < segments; i += 1) {
+        const angle = (i / segments) * TAU;
+        boundary.push({
+          x: object.cx + Math.cos(angle) * object.r,
+          y: object.cy + Math.sin(angle) * object.r,
+        });
+      }
+      return polygonIsValid(boundary) ? boundary : null;
+    }
+    if (object.type === "sector") {
+      if (object.r < 1e-6 || object.sweep < 1e-6) return null;
+      const segments = sectorSegments(object.r, object.sweep);
+      const boundary = [{ x: object.cx, y: object.cy }];
+      for (let i = 0; i <= segments; i += 1) {
+        const angle = object.a0 + object.sweep * (i / segments);
+        boundary.push({
+          x: object.cx + Math.cos(angle) * object.r,
+          y: object.cy + Math.sin(angle) * object.r,
+        });
+      }
+      return polygonIsValid(boundary) ? boundary : null;
+    }
+    return null;
+  }
+
+  function boundaryMatchesHandles(boundary) {
+    if (!boundary || boundary.length !== state.handles.length) return false;
+    for (let i = 0; i < boundary.length; i += 1) {
+      if (
+        Math.abs(boundary[i].x - state.handles[i].x) > 1e-9 ||
+        Math.abs(boundary[i].y - state.handles[i].y) > 1e-9
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function clearActiveMesh() {
+    clearTimeout(state.eigenTimer);
+    state.eigenTimer = null;
+    state.handles = [];
+    state.mesh = null;
+    state.meshRegionId = null;
+    state.previewing = false;
+    invalidateHeat();
+    clearSolutionState();
+    computeView();
+    rasterDirty = true;
+    requestRender();
+  }
+
+  function installActiveMesh(boundary, options) {
+    const solve = Boolean(options && options.solve);
+    clearTimeout(state.eigenTimer);
+    state.eigenTimer = null;
+    if (!boundary) {
+      clearActiveMesh();
+      return false;
+    }
+    const prepared = boundary.map((point) => ({ x: point.x, y: point.y }));
+    if (signedArea(prepared) < 0) prepared.reverse();
+    state.handles = prepared;
+    state.subdiv = subdivisionFor(prepared.length);
+    state.meshRegionId = state.activeRegionId;
+    invalidateHeat();
+    clearSolutionState();
+    if (!previewGeometry()) {
+      clearActiveMesh();
+      return false;
+    }
+    if (solve) {
+      state.previewing = false;
+      finalizeGeometry();
+    } else {
+      state.previewing = true;
+    }
+    return true;
+  }
+
+  function syncActiveRegion(options) {
+    const solve = !(options && options.preview);
+    evaluateAllObjects();
+    chooseActiveRegionFallback();
+    const object = activeRegionObject();
+    if (!object || !isClosedRegionObject(object)) {
+      clearActiveMesh();
+      return false;
+    }
+    const boundary = regionBoundary(object);
+    if (!boundary) {
+      clearActiveMesh();
+      return false;
+    }
+    if (
+      !(options && options.force) &&
+      state.mesh &&
+      state.meshRegionId === state.activeRegionId &&
+      boundaryMatchesHandles(boundary)
+    ) {
+      evaluateAllObjects();
+      return false;
+    }
+    return installActiveMesh(boundary, { solve });
+  }
+
+  function sceneSnapshot() {
+    return {
+      objects: JSON.parse(JSON.stringify(state.objects)),
+      activeRegionId: state.activeRegionId,
+    };
+  }
+
+  function restoreScene(snapshot) {
+    state.objects = JSON.parse(JSON.stringify(snapshot.objects));
+    state.activeRegionId = snapshot.activeRegionId;
+    evaluateAllObjects();
+  }
+
+  function pushUndoSnapshot(snapshot) {
+    state.undoStack.push(snapshot);
+    if (state.undoStack.length > 100) state.undoStack.shift();
+    state.redoStack = [];
+  }
+
 
   function clipByEdge(points, a, b, sign) {
     if (!points.length) return [];
@@ -1166,19 +1927,97 @@
 
   function updateEquationAndHint() {
     if (!dom.equation || !dom.hint) return;
-    dom.equation.hidden = Boolean(state.drawing);
+    dom.equation.hidden =
+      !state.mesh || Boolean(state.draft && state.draft.order.length);
     if (state.field === "eigen") {
       dom.equation.innerHTML = STR.eqEigen;
     } else {
       dom.equation.innerHTML = STR.eqHeat;
     }
-    let hint;
-    if (state.drawing) hint = STR.drawHint;
-    else if (state.editMessage) hint = state.editMessage;
-    else if (state.vertexTool === "insert") hint = STR.insertHint;
-    else if (state.vertexTool === "remove") hint = STR.removeHint;
-    else hint = STR.customHint;
-    setText(dom.hint, hint);
+    setText(dom.hint, state.editMessage || toolHint());
+  }
+
+  function draftPickCount() {
+    return state.draft && Array.isArray(state.draft.order) ? state.draft.order.length : 0;
+  }
+
+  function toolHint() {
+    const tool = state.tool;
+    const draft = state.draft && state.draft.tool === tool ? state.draft : null;
+    if (draft) {
+      const points = draft.points.length;
+      const refs = draft.refs.length;
+      if (tool === "midpoint" && points === 1) return STR.step.midpointSecond;
+      if (tool === "perpendicular") {
+        if (points === 1 && refs === 0) return STR.step.perpendicularBase;
+        if (refs === 1 && points === 0) return STR.step.perpendicularPoint;
+      }
+      if (tool === "parallel") {
+        if (points === 1 && refs === 0) return STR.step.parallelBase;
+        if (refs === 1 && points === 0) return STR.step.parallelPoint;
+      }
+      if (tool === "perp-bisector" && points === 1) {
+        return STR.step.perpBisectorSecond;
+      }
+      if (tool === "angle-bisector") {
+        if (draft.mode === "points") {
+          if (points === 1) return STR.step.angleVertex;
+          if (points === 2) return STR.step.angleThird;
+        } else if (draft.mode === "lines" && refs === 1) {
+          return STR.step.angleSecondLine;
+        }
+      }
+      if (tool === "tangents") {
+        if (points === 1) return STR.step.tangentsCircle;
+        if (refs === 1) return STR.step.tangentsPoint;
+      }
+      if (tool === "polygon" && points > 0) return STR.step.polygonMore(points);
+      if (tool === "regular-polygon" && points === 1) return STR.step.regularSecond;
+      if (tool === "circle" && points === 1) return STR.step.circlePoint;
+      if (tool === "arc") {
+        if (points === 1) return STR.step.arcStart;
+        if (points === 2) return STR.step.arcEnd;
+      }
+      if (tool === "sector") {
+        if (points === 1) return STR.step.sectorStart;
+        if (points === 2) return STR.step.sectorEnd;
+      }
+    }
+    return STR.tool[tool] || "";
+  }
+
+  function updateRegionReadout() {
+    if (state.mesh) return;
+    const object = activeRegionObject();
+    let label = STR.objectLabel;
+    let value = String(state.objects.length);
+    if (object && isClosedRegionObject(object)) {
+      if (!object.valid) {
+        label = STR.regionLabel;
+        value = "—";
+      } else if (object.type === "polygon") {
+        label = STR.vertexLabel;
+        value = String(object.points.length);
+      } else if (object.type === "circle") {
+        label = STR.radiusLabel;
+        value = object.r.toFixed(2);
+      } else if (object.type === "sector") {
+        label = STR.angleLabel;
+        value = `${((object.sweep * 180) / Math.PI).toFixed(1)}°`;
+      }
+    }
+    setText(dom.statLabel, label);
+    setText(dom.statValue, value);
+    setText(dom.maxStatus, "—");
+    setText(dom.minStatus, "—");
+    dom.maxStatus.removeAttribute("data-kind");
+    dom.minStatus.removeAttribute("data-kind");
+    let verdict = state.editMessage || toolHint();
+    if (!state.editMessage && object && isClosedRegionObject(object)) {
+      if (!object.valid || !regionBoundary(object)) verdict = STR.message.invalidRegion;
+      else verdict = STR.message.meshFailed;
+    }
+    setText(dom.verdict, verdict);
   }
 
   function setPressed(buttons, attribute, value) {
@@ -1191,62 +2030,49 @@
   }
 
   function updateControls() {
-    const drawing = Boolean(state.drawing);
+    const draft = state.draft;
+    const hasMesh = Boolean(state.mesh);
     setPressed(dom.tabs, "data-field", state.field);
     setPressed(dom.signButtons, "data-sign", state.heat.sign);
+    setPressed(dom.toolButtons, "data-tool", state.tool);
     if (dom.showIso) dom.showIso.checked = state.showIso;
     if (dom.showNodal) dom.showNodal.checked = state.showNodal;
     if (dom.showCritical) dom.showCritical.checked = state.showCritical;
-    for (const tab of dom.tabs) tab.disabled = drawing;
+    for (const tab of dom.tabs) tab.disabled = !hasMesh;
     if (dom.drawTools) {
-      dom.drawTools.hidden =
-        !drawing || (!state.drawing.points.length && !state.drawing.previous);
+      dom.drawTools.hidden = !draft || !draft.order.length;
     }
-    if (dom.toolMove) {
-      dom.toolMove.setAttribute(
-        "aria-pressed",
-        !drawing && !state.vertexTool && state.mesh ? "true" : "false"
-      );
-      dom.toolMove.disabled = drawing || !state.mesh;
+    if (dom.undo) {
+      dom.undo.disabled = draftPickCount() === 0 && state.undoStack.length === 0;
     }
-    if (dom.drawShape) {
-      dom.drawShape.setAttribute("aria-pressed", drawing ? "true" : "false");
+    if (dom.redo) {
+      dom.redo.disabled = Boolean(draft) || state.redoStack.length === 0;
     }
-    if (dom.insertPoint) {
-      dom.insertPoint.setAttribute(
-        "aria-pressed",
-        state.vertexTool === "insert" ? "true" : "false"
-      );
-      dom.insertPoint.disabled = drawing || !state.mesh;
-    }
-    if (dom.removePoint) {
-      dom.removePoint.setAttribute(
-        "aria-pressed",
-        state.vertexTool === "remove" ? "true" : "false"
-      );
-      dom.removePoint.disabled = drawing || !state.mesh;
-    }
-    if (dom.undoPoint) dom.undoPoint.disabled = !state.drawing?.points.length;
-    if (dom.finishShape) dom.finishShape.disabled = !state.drawing || state.drawing.points.length < 3;
-    if (dom.resetShape) {
-      dom.resetShape.disabled = drawing || !state.mesh || !state.customPolygon;
+    if (dom.finishShape) {
+      dom.finishShape.hidden = !draft || draft.tool !== "polygon";
+      dom.finishShape.disabled =
+        !draft || draft.tool !== "polygon" || draft.points.length < 3;
     }
     if (dom.cancelShape) {
-      dom.cancelShape.disabled =
-        !drawing || (!state.drawing.points.length && !state.drawing.previous);
+      dom.cancelShape.disabled = !draft || !draft.order.length;
     }
-    for (const button of dom.signButtons) button.disabled = drawing;
-    if (dom.play) dom.play.disabled = drawing;
-    if (dom.restart) dom.restart.disabled = drawing;
+    if (dom.sidesRow) dom.sidesRow.hidden = state.tool !== "regular-polygon";
+    if (dom.sides && document.activeElement !== dom.sides) {
+      dom.sides.value = String(state.regularSides);
+    }
+    for (const button of dom.signButtons) button.disabled = !hasMesh;
+    if (dom.play) dom.play.disabled = !hasMesh;
+    if (dom.restart) dom.restart.disabled = !hasMesh;
     if (dom.heatControls) dom.heatControls.hidden = state.field !== "heat";
     if (dom.legendIso) dom.legendIso.hidden = !state.showIso;
     if (dom.legendCritical) dom.legendCritical.hidden = !state.showCritical;
     if (dom.readout) {
       dom.readout.setAttribute(
         "aria-live",
-        drawing || state.field === "heat" ? "off" : "polite"
+        draftPickCount() || state.field === "heat" || state.previewing ? "off" : "polite"
       );
     }
+    if (!hasMesh) updateRegionReadout();
     updateEquationAndHint();
   }
 
@@ -1345,8 +2171,7 @@
     if (!state.mesh) {
       state.fieldData = null;
       state.analysis = null;
-      if (state.drawing) updateDrawingReadout();
-      else markSolving();
+      updateRegionReadout();
       requestRender();
       return;
     }
@@ -1785,47 +2610,6 @@
     drawExtremeLabel(ctx, px, py, label, color, boxes);
   }
 
-  function drawHandles(ctx) {
-    const mesh = state.mesh;
-    if (!mesh) return;
-    for (let i = 0; i < mesh.handleVertices.length; i += 1) {
-      const index = mesh.handleVertices[i];
-      const px = overlayScreenX[index];
-      const py = overlayScreenY[index];
-      const hovered = state.hoverHandle === i;
-      ctx.save();
-      if (hovered) {
-        ctx.beginPath();
-        ctx.arc(px, py, 9, 0, TAU);
-        ctx.fillStyle = rgba(colors.handleHalo);
-        ctx.fill();
-      }
-      ctx.beginPath();
-      ctx.arc(px, py, hovered ? 4.2 : 3.3, 0, TAU);
-      ctx.fillStyle = rgba(colors.handleFill);
-      ctx.fill();
-      ctx.strokeStyle = hovered ? rgba(colors.hot) : rgba(colors.handle, 0.9);
-      ctx.lineWidth = hovered ? 1.5 : 1.05;
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  function drawHoverHandle(ctx) {
-    if (state.hoverHandle < 0 || !state.mesh) return;
-    const index = state.mesh.handleVertices[state.hoverHandle];
-    if (index === undefined) return;
-    const px = overlayScreenX[index];
-    const py = overlayScreenY[index];
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(px, py, 13, 0, TAU);
-    ctx.strokeStyle = rgba(colors.hot, 0.55);
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
-  }
-
   function drawLocalCritical(ctx) {
     const analysis = state.analysis;
     if (!analysis) return;
@@ -1862,71 +2646,12 @@
     ctx.restore();
   }
 
-  function drawDraft(ctx) {
-    const drawing = state.drawing;
-    if (!drawing) return;
-    const points = drawing.points.map((point) => project(point.x, point.y));
-    ctx.save();
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-
-    if (points.length > 1) {
-      ctx.beginPath();
-      points.forEach((point, index) => {
-        if (index === 0) ctx.moveTo(point.x, point.y);
-        else ctx.lineTo(point.x, point.y);
-      });
-      ctx.strokeStyle = rgba(colors.boundary);
-      ctx.lineWidth = 1.7;
-      ctx.stroke();
-    }
-
-    let cursor = null;
-    let nearFirst = false;
-    if (drawing.cursor) {
-      cursor = project(drawing.cursor.x, drawing.cursor.y);
-      if (points.length) {
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        ctx.moveTo(points[points.length - 1].x, points[points.length - 1].y);
-        ctx.lineTo(cursor.x, cursor.y);
-        ctx.strokeStyle = rgba(colors.hot, 0.65);
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.restore();
-      }
-      if (points.length >= 3) {
-        nearFirst = Math.hypot(cursor.x - points[0].x, cursor.y - points[0].y) <= 18;
-      }
-    }
-
-    for (let i = 0; i < points.length; i += 1) {
-      const point = points[i];
-      const first = i === 0;
-      ctx.beginPath();
-      if (first && points.length >= 3) {
-        ctx.arc(point.x, point.y, nearFirst ? 10 : 8, 0, TAU);
-        ctx.strokeStyle = rgba(nearFirst ? colors.hot : colors.handle, nearFirst ? 0.95 : 0.45);
-        ctx.lineWidth = nearFirst ? 1.8 : 1.1;
-        ctx.stroke();
-        ctx.beginPath();
-      }
-      ctx.arc(point.x, point.y, first ? 4.2 : 3.6, 0, TAU);
-      ctx.fillStyle = rgba(colors.handleFill);
-      ctx.fill();
-      ctx.strokeStyle = rgba(first ? colors.hot : colors.handle, 0.9);
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
   function drawOverlay() {
     if (!overlayCtx) return;
     overlayCtx.setTransform(overlayDpr, 0, 0, overlayDpr, 0, 0);
     overlayCtx.clearRect(0, 0, view.w, view.h);
     if (!state.mesh) {
+      drawGeometry(overlayCtx);
       drawDraft(overlayCtx);
       return;
     }
@@ -1948,19 +2673,6 @@
       }
     }
 
-    overlayCtx.beginPath();
-    for (let i = 0; i < mesh.boundary.length; i += 1) {
-      const index = mesh.boundary[i];
-      const x = overlayScreenX[index];
-      const y = overlayScreenY[index];
-      if (i === 0) overlayCtx.moveTo(x, y);
-      else overlayCtx.lineTo(x, y);
-    }
-    overlayCtx.closePath();
-    overlayCtx.strokeStyle = rgba(colors.boundary);
-    overlayCtx.lineWidth = 1.3;
-    overlayCtx.stroke();
-
     if (state.fieldData && state.showNodal) {
       const nodalPath = new Path2D();
       addContourToPath(nodalPath, 0);
@@ -1972,7 +2684,7 @@
       overlayCtx.stroke(nodalPath);
     }
 
-    drawHandles(overlayCtx);
+    drawGeometry(overlayCtx);
 
     if (state.showCritical) drawLocalCritical(overlayCtx);
 
@@ -1988,7 +2700,7 @@
         drawGlobalExtreme(overlayCtx, index, label, color, boxes);
       }
     }
-    drawHoverHandle(overlayCtx);
+    drawDraft(overlayCtx);
     overlayCtx.restore();
   }
 
@@ -2010,23 +2722,6 @@
       renderQueued = false;
       drawScene();
     });
-  }
-
-  function findHandleAt(x, y, padding) {
-    if (!state.mesh) return -1;
-    let best = -1;
-    let bestDistance = padding;
-    for (let i = 0; i < state.mesh.handleVertices.length; i += 1) {
-      const index = state.mesh.handleVertices[i];
-      const px = overlayScreenX ? overlayScreenX[index] : project(0, 0).x;
-      const py = overlayScreenY ? overlayScreenY[index] : project(0, 0).y;
-      const distance = Math.hypot(px - x, py - y);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = i;
-      }
-    }
-    return best;
   }
 
   function eventPoint(event) {
@@ -2080,8 +2775,18 @@
 
   function previewGeometry() {
     const mesh = buildMesh();
-    if (!mesh) return false;
+    if (!mesh) {
+      state.mesh = null;
+      state.meshRegionId = null;
+      state.modelDirty = true;
+      state.geometryVersion += 1;
+      computeView();
+      rasterDirty = true;
+      requestRender();
+      return false;
+    }
     state.mesh = mesh;
+    state.meshRegionId = state.activeRegionId;
     state.modelDirty = true;
     state.geometryVersion = state.mesh.version;
     if (state.fieldData && state.fieldData.length !== state.mesh.n) {
@@ -2098,6 +2803,7 @@
 
   function finalizeGeometry() {
     if (!state.mesh) return;
+    state.previewing = false;
     ensureModel();
     if (state.field === "heat") {
       ensureHeatInitialized();
@@ -2120,306 +2826,1546 @@
     state.fieldData = null;
     state.analysis = null;
   }
+  function isSelectedObject(id) {
+    return state.selection !== null && state.selection === id;
+  }
 
-  function applyPolygon(points) {
-    if (!points || points.length < 3) return false;
-    const trial = points.map((point) => ({ x: point.x, y: point.y }));
-    if (!polygonIsValid(trial)) return false;
-    if (signedArea(trial) < 0) trial.reverse();
-    clearTimeout(state.eigenTimer);
-    state.eigenTimer = null;
-    state.drawing = null;
-    state.vertexTool = null;
+  function draftUsesPointId(id) {
+    if (!state.draft) return false;
+    return state.draft.points.some((entry) => entry.id === id);
+  }
+
+  function draftUsesObjectId(id) {
+    if (!state.draft) return false;
+    return state.draft.refs.some((ref) => !isEdgeRef(ref) && ref === id);
+  }
+
+  function draftUsesEdge(edgeId, index) {
+    if (!state.draft) return false;
+    return state.draft.refs.some(
+      (ref) => isEdgeRef(ref) && ref.edge === edgeId && ref.index === index
+    );
+  }
+
+  function draftEntryPoint(entry) {
+    if (entry.id) {
+      const point = byId.get(entry.id);
+      if (point && point.valid) return { x: point.x, y: point.y };
+    }
+    return { x: entry.x, y: entry.y };
+  }
+
+  function objectStrokeStyle(object) {
+    if (isSelectedObject(object.id)) {
+      return { color: colors.accent, alpha: 1, width: 2.15 };
+    }
+    if (draftUsesObjectId(object.id)) {
+      return { color: colors.accent, alpha: 0.9, width: 1.6 };
+    }
+    if (state.activeRegionId === object.id) {
+      return { color: colors.boundary, alpha: 0.92, width: 1.5 };
+    }
+    return {
+      color: colors.boundary,
+      alpha: object.type === "polygon" ? 0.58 : 0.68,
+      width: 1.12,
+    };
+  }
+
+  function strokeObjectPath(ctx, path, style) {
+    ctx.beginPath();
+    path();
+    ctx.strokeStyle = rgba(style.color, style.alpha);
+    ctx.lineWidth = style.width;
+    ctx.stroke();
+  }
+
+  function polygonPath(ctx, points) {
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i].x, points[i].y);
+    ctx.closePath();
+  }
+
+  function circlePath(ctx, object) {
+    const center = project(object.cx, object.cy);
+    const radius = object.r * view.scale;
+    if (!Number.isFinite(center.x) || !Number.isFinite(radius)) return;
+    ctx.arc(center.x, center.y, Math.max(0.1, radius), 0, TAU);
+  }
+
+  function arcPath(ctx, object, includeCenter) {
+    const segments = 72;
+    const center = project(object.cx, object.cy);
+    if (Number.isFinite(center.x) && includeCenter) ctx.moveTo(center.x, center.y);
+    for (let i = 0; i <= segments; i += 1) {
+      const angle = object.a0 + object.sweep * (i / segments);
+      const point = project(
+        object.cx + Math.cos(angle) * object.r,
+        object.cy + Math.sin(angle) * object.r
+      );
+      if (i === 0 && !includeCenter) ctx.moveTo(point.x, point.y);
+      else if (i === 0 && includeCenter) ctx.lineTo(point.x, point.y);
+      else ctx.lineTo(point.x, point.y);
+    }
+    if (includeCenter) ctx.closePath();
+  }
+
+  function drawClosedObject(ctx, object, style) {
+    if (object.type === "polygon") {
+      const points = polygonPointObjects(object);
+      if (!points) return;
+      const screenPoints = points.map((point) => project(point.x, point.y));
+      strokeObjectPath(ctx, () => polygonPath(ctx, screenPoints), style);
+    } else if (object.type === "circle") {
+      strokeObjectPath(ctx, () => circlePath(ctx, object), style);
+    } else if (object.type === "sector") {
+      strokeObjectPath(ctx, () => arcPath(ctx, object, true), style);
+    }
+  }
+
+  function drawInfiniteObject(ctx, object, style) {
+    const anchor = project(object.px, object.py);
+    const direction = project(object.px + object.dx, object.py + object.dy);
+    let dx = direction.x - anchor.x;
+    let dy = direction.y - anchor.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 1e-6) return;
+    dx /= length;
+    dy /= length;
+    const reach = 2 * Math.hypot(view.w, view.h) + 40;
+    ctx.beginPath();
+    ctx.moveTo(anchor.x - dx * reach, anchor.y - dy * reach);
+    ctx.lineTo(anchor.x + dx * reach, anchor.y + dy * reach);
+    ctx.strokeStyle = rgba(style.color, style.alpha);
+    ctx.lineWidth = style.width;
+    ctx.stroke();
+  }
+
+  function drawArcObject(ctx, object, style) {
+    strokeObjectPath(ctx, () => arcPath(ctx, object, false), style);
+  }
+
+  function drawPointObject(ctx, object) {
+    if (!object.valid) return;
+    const screen = project(object.x, object.y);
+    const selected = isSelectedObject(object.id);
+    const pending = draftUsesPointId(object.id);
+    const radius = object.kind === "free" || object.kind === "onObject" ? 3.3 : 2.75;
+    ctx.save();
+    if (selected || pending) {
+      ctx.beginPath();
+      ctx.arc(screen.x, screen.y, 8, 0, TAU);
+      ctx.fillStyle = rgba(colors.accent, 0.16);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(screen.x, screen.y, radius, 0, TAU);
+    ctx.fillStyle = rgba(colors.handleFill);
+    ctx.fill();
+    ctx.strokeStyle = selected || pending ? rgba(colors.accent) : rgba(colors.handle, 0.95);
+    ctx.lineWidth = selected || pending ? 1.55 : 1.05;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGeometry(ctx) {
+    if (!colors) return;
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    for (const object of state.objects) {
+      if ((object.type === "polygon" || object.type === "circle" || object.type === "sector") && object.valid) {
+        drawClosedObject(ctx, object, objectStrokeStyle(object));
+      }
+    }
+    for (const object of state.objects) {
+      if (object.type === "line" && object.valid) {
+        drawInfiniteObject(ctx, object, objectStrokeStyle(object));
+      }
+    }
+    for (const object of state.objects) {
+      if (object.type === "arc" && object.valid) {
+        drawArcObject(ctx, object, objectStrokeStyle(object));
+      }
+    }
+    if (state.draft) {
+      for (const ref of state.draft.refs) {
+        if (!isEdgeRef(ref)) continue;
+        const polygon = byId.get(ref.edge);
+        const points = polygonPointObjects(polygon);
+        if (!points || ref.index >= points.length) continue;
+        const a = project(points[ref.index].x, points[ref.index].y);
+        const b = project(points[(ref.index + 1) % points.length].x, points[(ref.index + 1) % points.length].y);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = rgba(colors.accent, 0.9);
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
+      }
+    }
+    for (const object of state.objects) {
+      if (object.type === "point") drawPointObject(ctx, object);
+    }
+    ctx.restore();
+  }
+
+  function drawDraftLine(ctx, a, b) {
+    const from = project(a.x, a.y);
+    const to = project(b.x, b.y);
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
+
+  function drawDraftInfiniteLine(ctx, x, y, dx, dy) {
+    const anchor = project(x, y);
+    const direction = project(x + dx, y + dy);
+    let ux = direction.x - anchor.x;
+    let uy = direction.y - anchor.y;
+    const length = Math.hypot(ux, uy);
+    if (length < 1e-6) return;
+    ux /= length;
+    uy /= length;
+    const reach = 2 * Math.hypot(view.w, view.h) + 40;
+    ctx.beginPath();
+    ctx.moveTo(anchor.x - ux * reach, anchor.y - uy * reach);
+    ctx.lineTo(anchor.x + ux * reach, anchor.y + uy * reach);
+    ctx.stroke();
+  }
+
+  function draftMarkerPoints(draft) {
+    return draft.points.map((entry) => draftEntryPoint(entry));
+  }
+
+  function drawDraft(ctx) {
+    const draft = state.draft;
+    if (!draft || !colors) return;
+    const points = draftMarkerPoints(draft);
+    const cursor = draft.cursor || null;
+    const touch = Boolean(state.pointer && state.pointer.touch);
+    const closurePadding = touch ? 20 : 14;
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = rgba(colors.accent, 0.68);
+    ctx.lineWidth = 1.25;
+
+    if (cursor && draft.order.length) {
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      if (draft.tool === "polygon" && points.length) {
+        if (points.length > 1) {
+          ctx.beginPath();
+          points.forEach((point, index) => {
+            const screen = project(point.x, point.y);
+            if (index === 0) ctx.moveTo(screen.x, screen.y);
+            else ctx.lineTo(screen.x, screen.y);
+          });
+          ctx.stroke();
+        }
+        const last = points[points.length - 1];
+        drawDraftLine(ctx, last, cursor);
+        if (points.length >= 3) drawDraftLine(ctx, cursor, points[0]);
+      } else if (draft.tool === "regular-polygon" && points.length === 1) {
+        const a = points[0];
+        const sides = clamp(Math.round(state.regularSides), 3, MAX_VERTICES);
+        const vertices = [{ x: a.x, y: a.y }, cursor];
+        const turn = TAU / sides;
+        const dx = cursor.x - a.x;
+        const dy = cursor.y - a.y;
+        for (let k = 2; k < sides; k += 1) {
+          const angle = k * turn;
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          vertices.push({
+            x: a.x + dx * cos - dy * sin,
+            y: a.y + dx * sin + dy * cos,
+          });
+        }
+        ctx.beginPath();
+        vertices.forEach((point, index) => {
+          const screen = project(point.x, point.y);
+          if (index === 0) ctx.moveTo(screen.x, screen.y);
+          else ctx.lineTo(screen.x, screen.y);
+        });
+        ctx.closePath();
+        ctx.stroke();
+      } else if (draft.tool === "circle" && points.length === 1) {
+        const center = points[0];
+        const radius = Math.hypot(cursor.x - center.x, cursor.y - center.y);
+        if (radius > 1e-6) {
+          const screen = project(center.x, center.y);
+          ctx.beginPath();
+          ctx.arc(screen.x, screen.y, radius * view.scale, 0, TAU);
+          ctx.stroke();
+        }
+        drawDraftLine(ctx, center, cursor);
+      } else if ((draft.tool === "arc" || draft.tool === "sector") && points.length >= 2) {
+        const center = points[0];
+        const start = points[1];
+        const radius = Math.hypot(start.x - center.x, start.y - center.y);
+        const a0 = Math.atan2(start.y - center.y, start.x - center.x);
+        const a1 = Math.atan2(cursor.y - center.y, cursor.x - center.x);
+        const sweep = sweptAngle(a0, a1);
+        if (radius > 1e-6 && sweep > 1e-4) {
+          ctx.beginPath();
+          const centerScreen = project(center.x, center.y);
+          if (draft.tool === "sector") ctx.moveTo(centerScreen.x, centerScreen.y);
+          const segments = Math.max(16, Math.min(72, Math.round((sweep * radius) / 0.08)));
+          for (let i = 0; i <= segments; i += 1) {
+            const angle = a0 + sweep * (i / segments);
+            const screen = project(
+              center.x + Math.cos(angle) * radius,
+              center.y + Math.sin(angle) * radius
+            );
+            if (i === 0 && draft.tool === "arc") ctx.moveTo(screen.x, screen.y);
+            else if (i === 0) ctx.lineTo(screen.x, screen.y);
+            else ctx.lineTo(screen.x, screen.y);
+          }
+          if (draft.tool === "sector") ctx.closePath();
+          ctx.stroke();
+        }
+      } else if (draft.tool === "midpoint" && points.length === 1) {
+        const first = points[0];
+        const mid = { x: (first.x + cursor.x) / 2, y: (first.y + cursor.y) / 2 };
+        drawDraftLine(ctx, first, cursor);
+        const screen = project(mid.x, mid.y);
+        ctx.beginPath();
+        ctx.arc(screen.x, screen.y, 4.5, 0, TAU);
+        ctx.stroke();
+      } else if (draft.tool === "perp-bisector" && points.length === 1) {
+        const a = points[0];
+        const dx = cursor.x - a.x;
+        const dy = cursor.y - a.y;
+        const direction = unitVector(dx, dy);
+        if (direction) {
+          drawDraftInfiniteLine(
+            ctx,
+            (a.x + cursor.x) / 2,
+            (a.y + cursor.y) / 2,
+            -direction.y,
+            direction.x
+          );
+        }
+      } else if (draft.tool === "perpendicular" || draft.tool === "parallel") {
+        if (draft.refs.length === 1) {
+          const base = lineFromRef(draft.refs[0]);
+          if (base) {
+            const direction =
+              draft.tool === "perpendicular"
+                ? { x: -base.dy, y: base.dx }
+                : { x: base.dx, y: base.dy };
+            drawDraftInfiniteLine(ctx, cursor.x, cursor.y, direction.x, direction.y);
+          }
+        }
+      } else if (draft.tool === "angle-bisector" && draft.mode === "points" && points.length === 2) {
+        const a = points[0];
+        const vertex = points[1];
+        const u = unitVector(a.x - vertex.x, a.y - vertex.y);
+        const v = unitVector(cursor.x - vertex.x, cursor.y - vertex.y);
+        if (u && v) {
+          const sum = unitVector(u.x + v.x, u.y + v.y);
+          if (sum) drawDraftInfiniteLine(ctx, vertex.x, vertex.y, sum.x, sum.y);
+        }
+      } else if (draft.tool === "tangents" && draft.refs.length === 1) {
+        const circle = circleFromRef(draft.refs[0]);
+        if (circle) {
+          const vx = cursor.x - circle.cx;
+          const vy = cursor.y - circle.cy;
+          const d2 = vx * vx + vy * vy;
+          const r2 = circle.r * circle.r;
+          if (d2 > r2 + 1e-8) {
+            const root = Math.sqrt(Math.max(0, d2 - r2));
+            for (const sign of [1, -1]) {
+              const tx = (r2 * vx + sign * circle.r * root * vy) / d2;
+              const ty = (r2 * vy - sign * circle.r * root * vx) / d2;
+              drawDraftLine(
+                ctx,
+                cursor,
+                { x: circle.cx + tx, y: circle.cy + ty }
+              );
+            }
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    let nearFirst = false;
+    if (draft.tool === "polygon" && points.length >= 3 && cursor) {
+      const first = project(points[0].x, points[0].y);
+      const current = project(cursor.x, cursor.y);
+      nearFirst = Math.hypot(first.x - current.x, first.y - current.y) <= closurePadding;
+    }
+
+    for (let i = 0; i < points.length; i += 1) {
+      const point = points[i];
+      const screen = project(point.x, point.y);
+      const first = i === 0;
+      ctx.beginPath();
+      if (first && draft.tool === "polygon" && points.length >= 3) {
+        ctx.arc(screen.x, screen.y, nearFirst ? 9 : 7, 0, TAU);
+        ctx.strokeStyle = rgba(nearFirst ? colors.hot : colors.accent, nearFirst ? 0.95 : 0.45);
+        ctx.lineWidth = nearFirst ? 1.8 : 1.1;
+        ctx.stroke();
+        ctx.beginPath();
+      }
+      ctx.arc(screen.x, screen.y, first ? 4.2 : 3.5, 0, TAU);
+      ctx.fillStyle = rgba(colors.handleFill);
+      ctx.fill();
+      ctx.strokeStyle = rgba(colors.accent, 0.95);
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function clearMessage() {
     state.editMessage = "";
-    state.handles = trial;
-    state.subdiv = subdivisionFor(trial.length);
-    state.customPolygon = clonePoints(trial);
-    invalidateHeat();
-    clearSolutionState();
-    if (!previewGeometry()) return false;
-    finalizeGeometry();
+    if (state.messageTimer) {
+      clearTimeout(state.messageTimer);
+      state.messageTimer = null;
+    }
+  }
+
+  function showMessage(message) {
+    clearMessage();
+    state.editMessage = message || "";
+    if (state.editMessage) {
+      state.messageTimer = window.setTimeout(() => {
+        if (state.editMessage !== message) return;
+        state.editMessage = "";
+        state.messageTimer = null;
+        updateControls();
+        requestRender();
+      }, 4500);
+    }
+    updateControls();
+    requestRender();
+  }
+
+  function currentDraft() {
+    return state.draft && state.draft.tool === state.tool ? state.draft : null;
+  }
+
+  function makeDraft(mode) {
+    if (!state.draft || state.draft.tool !== state.tool) {
+      state.draft = {
+        tool: state.tool,
+        points: [],
+        refs: [],
+        order: [],
+        mode: mode || null,
+        cursor: null,
+      };
+    } else if (mode && !state.draft.mode) {
+      state.draft.mode = mode;
+    }
+    return state.draft;
+  }
+
+  function draftAddPoint(draft, entry) {
+    draft.points.push(entry);
+    draft.order.push({ kind: "point", index: draft.points.length - 1 });
+  }
+
+  function draftAddRef(draft, ref) {
+    draft.refs.push(ref);
+    draft.order.push({ kind: "ref", index: draft.refs.length - 1 });
+  }
+
+  function removeLastDraftPick() {
+    const draft = state.draft;
+    if (!draft || !draft.order.length) return;
+    const last = draft.order.pop();
+    if (last.kind === "point") draft.points.splice(last.index, 1);
+    else draft.refs.splice(last.index, 1);
+    if (!draft.order.length) {
+      state.draft = null;
+    } else if (draft.tool === "angle-bisector" && !draft.points.length && !draft.refs.length) {
+      draft.mode = null;
+    }
+    clearMessage();
+    updateControls();
+    updateCursor();
+    requestRender();
+  }
+
+  function cancelDraft() {
+    if (!state.draft) return;
+    state.draft = null;
+    clearMessage();
+    updateControls();
+    updateCursor();
+    requestRender();
+  }
+
+  function finishDraftChange() {
+    state.editMessage = "";
+    updateControls();
+    updateCursor();
+    requestRender();
+  }
+
+  function pickPaddingFor(event) {
+    return event && event.pointerType === "touch" ? 17 : 10;
+  }
+
+  function screenSegmentDistance(px, py, a, b) {
+    const ax = project(a.x, a.y);
+    const bx = project(b.x, b.y);
+    const dx = bx.x - ax.x;
+    const dy = bx.y - ax.y;
+    const length2 = dx * dx + dy * dy;
+    if (length2 < 1e-9) return Math.hypot(px - ax.x, py - ax.y);
+    const t = clamp(((px - ax.x) * dx + (py - ax.y) * dy) / length2, 0, 1);
+    return Math.hypot(px - (ax.x + dx * t), py - (ax.y + dy * t));
+  }
+
+  function screenLineDistance(px, py, object) {
+    const anchor = project(object.px, object.py);
+    const direction = project(object.px + object.dx, object.py + object.dy);
+    let dx = direction.x - anchor.x;
+    let dy = direction.y - anchor.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 1e-9) return Infinity;
+    dx /= length;
+    dy /= length;
+    return Math.abs((px - anchor.x) * dy - (py - anchor.y) * dx);
+  }
+
+  function findPointAt(sx, sy, padding) {
+    let best = null;
+    let bestDistance = padding;
+    for (const object of state.objects) {
+      if (object.type !== "point" || !object.valid) continue;
+      const screen = project(object.x, object.y);
+      const distance = Math.hypot(screen.x - sx, screen.y - sy);
+      if (distance <= bestDistance) {
+        best = { object, distance };
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  function findDraggablePointAt(sx, sy, padding) {
+    let best = null;
+    let bestDistance = padding;
+    for (const object of state.objects) {
+      if (
+        object.type !== "point" ||
+        !object.valid ||
+        (object.kind !== "free" && object.kind !== "onObject")
+      ) {
+        continue;
+      }
+      const screen = project(object.x, object.y);
+      const distance = Math.hypot(screen.x - sx, screen.y - sy);
+      if (distance <= bestDistance) {
+        best = { object, distance };
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  function findLineTargetAt(sx, sy, padding, options) {
+    const opts = options || {};
+    let best = null;
+    let bestDistance = padding;
+    if (!opts.edgesOnly) {
+      for (const object of state.objects) {
+        if (object.type !== "line" || !object.valid) continue;
+        const distance = screenLineDistance(sx, sy, object);
+        if (distance <= bestDistance) {
+          best = { kind: "line", ref: object.id, object, distance };
+          bestDistance = distance;
+        }
+      }
+    }
+    if (!opts.linesOnly) {
+      for (const object of state.objects) {
+        if (object.type !== "polygon" || !object.valid) continue;
+        const points = polygonPointObjects(object);
+        if (!points) continue;
+        for (let i = 0; i < points.length; i += 1) {
+          const a = points[i];
+          const b = points[(i + 1) % points.length];
+          const distance = screenSegmentDistance(sx, sy, a, b);
+          if (distance <= bestDistance) {
+            best = {
+              kind: "edge",
+              ref: { edge: object.id, index: i },
+              object,
+              distance,
+            };
+            bestDistance = distance;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  function findCircleTargetAt(sx, sy, padding, options) {
+    const opts = options || {};
+    let best = null;
+    let bestDistance = padding;
+    for (const object of state.objects) {
+      if (
+        !object.valid ||
+        (object.type !== "circle" && object.type !== "arc" && object.type !== "sector")
+      ) {
+        continue;
+      }
+      if (opts.circlesOnly && object.type !== "circle") continue;
+      if (object.type !== "circle") {
+        const world = screenToWorld(sx, sy);
+        const angle = Math.atan2(world.y - object.cy, world.x - object.cx);
+        const offset = normalizeAngle(angle - object.a0);
+        if (offset > object.sweep) continue;
+      }
+      const center = project(object.cx, object.cy);
+      const radius = object.r * view.scale;
+      const distance = Math.abs(Math.hypot(sx - center.x, sy - center.y) - radius);
+      if (distance <= bestDistance) {
+        best = { object, ref: object.id, distance };
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  function findCurveTargetAt(sx, sy, padding) {
+    const line = findLineTargetAt(sx, sy, padding);
+    const circle = findCircleTargetAt(sx, sy, padding);
+    if (!line) return circle ? { ref: circle.ref, distance: circle.distance, kind: "circle" } : null;
+    if (!circle) return { ref: line.ref, distance: line.distance, kind: line.kind };
+    return line.distance <= circle.distance
+      ? { ref: line.ref, distance: line.distance, kind: line.kind }
+      : { ref: circle.ref, distance: circle.distance, kind: "circle" };
+  }
+
+  function pointInPolygonWorld(object, x, y) {
+    const points = polygonPointObjects(object);
+    if (!points) return false;
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
+      const a = points[i];
+      const b = points[j];
+      const crosses =
+        a.y > y !== b.y > y &&
+        x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x;
+      if (crosses) inside = !inside;
+    }
+    return inside;
+  }
+
+  function pointInSectorWorld(object, x, y) {
+    const dx = x - object.cx;
+    const dy = y - object.cy;
+    if (Math.hypot(dx, dy) > object.r + 1e-9) return false;
+    const angle = normalizeAngle(Math.atan2(dy, dx) - object.a0);
+    return angle <= object.sweep + 1e-9;
+  }
+
+  function findAnyObjectAt(sx, sy, padding) {
+    const point = findPointAt(sx, sy, padding);
+    if (point) return { object: point.object, distance: point.distance };
+    const line = findLineTargetAt(sx, sy, padding);
+    const circle = findCircleTargetAt(sx, sy, padding);
+    let curve = null;
+    if (line && circle) {
+      curve =
+        line.distance <= circle.distance
+          ? { object: line.object, distance: line.distance }
+          : { object: circle.object, distance: circle.distance };
+    } else if (line) {
+      curve = { object: line.object, distance: line.distance };
+    } else if (circle) {
+      curve = { object: circle.object, distance: circle.distance };
+    }
+    if (curve) return curve;
+
+    const world = screenToWorld(sx, sy);
+    for (let i = state.objects.length - 1; i >= 0; i -= 1) {
+      const object = state.objects[i];
+      if (!isClosedRegionObject(object) || !object.valid) continue;
+      if (object.type === "polygon" && pointInPolygonWorld(object, world.x, world.y)) {
+        return { object, distance: 0 };
+      }
+      if (
+        object.type === "circle" &&
+        Math.hypot(world.x - object.cx, world.y - object.cy) <= object.r
+      ) {
+        return { object, distance: 0 };
+      }
+      if (object.type === "sector" && pointInSectorWorld(object, world.x, world.y)) {
+        return { object, distance: 0 };
+      }
+    }
+    return null;
+  }
+
+  function refsEqual(a, b) {
+    if (isEdgeRef(a) || isEdgeRef(b)) {
+      return isEdgeRef(a) && isEdgeRef(b) && a.edge === b.edge && a.index === b.index;
+    }
+    return a === b;
+  }
+
+  function draftPointEntryFromScreen(sx, sy, padding) {
+    const existing = findPointAt(sx, sy, padding);
+    if (existing) {
+      return {
+        id: existing.object.id,
+        x: existing.object.x,
+        y: existing.object.y,
+      };
+    }
+    const curve = findCurveTargetAt(sx, sy, padding);
+    if (curve) {
+      const path = pathFromRef(curve.ref);
+      if (path) {
+        const cursorWorld = screenToWorld(sx, sy);
+        const param = pathParameterFromPoint(path, cursorWorld.x, cursorWorld.y);
+        const snapped = param === null ? null : pointFromPath(path, param);
+        if (snapped) {
+          return { x: snapped.x, y: snapped.y, on: curve.ref, param };
+        }
+      }
+    }
+    const world = screenToWorld(
+      clamp(sx, 0, Math.max(0, view.w)),
+      clamp(sy, 0, Math.max(0, view.h))
+    );
+    return { x: world.x, y: world.y };
+  }
+
+  function draftContainsPoint(draft, entry) {
+    for (const existing of draft.points) {
+      if (existing.id != null && entry.id != null && existing.id === entry.id) return true;
+      const a = draftEntryPoint(existing);
+      const b = draftEntryPoint(entry);
+      if (Math.hypot(a.x - b.x, a.y - b.y) < 1e-6) return true;
+    }
+    return false;
+  }
+
+  function createPointFromEntry(entry) {
+    if (entry.id != null) return entry.id;
+    const definition = entry.on
+      ? {
+          type: "point",
+          kind: "onObject",
+          ref: entry.on,
+          param: entry.param,
+          x: entry.x,
+          y: entry.y,
+        }
+      : { type: "point", kind: "free", x: entry.x, y: entry.y };
+    return addObject(definition).id;
+  }
+
+  function commitNewObjects(before, objectIds, options) {
+    const opts = options || {};
+    evaluateAllObjects();
+    let valid = true;
+    for (const id of objectIds) {
+      const object = byId.get(id);
+      if (!object || !object.valid) {
+        valid = false;
+        break;
+      }
+      if (isClosedRegionObject(object) && !regionBoundary(object)) {
+        valid = false;
+        break;
+      }
+    }
+    if (!valid) {
+      restoreScene(before);
+      state.previewing = false;
+      chooseActiveRegionFallback();
+      showMessage(opts.message || STR.message.invalidConstruction);
+      updateCursor();
+      requestRender();
+      return false;
+    }
+    if (opts.activeId !== undefined) state.activeRegionId = opts.activeId;
+    pushUndoSnapshot(before);
+    state.selection = null;
+    state.draft = null;
+    clearMessage();
+    if (opts.toolAfter) state.tool = opts.toolAfter;
+    syncActiveRegion({ force: opts.activeId !== undefined });
     updateControls();
     updateCursor();
     requestRender();
     return true;
   }
 
-  function resetCurrentShape() {
-    if (state.drawing) return;
-    if (!state.customPolygon) return;
-    applyPolygon(state.customPolygon);
+  function finishPolygonDraft() {
+    const draft = currentDraft();
+    if (!draft || state.tool !== "polygon") return false;
+    if (draft.points.length < 3) {
+      showMessage(STR.message.polygonNeedThree);
+      return false;
+    }
+    const coordinates = draft.points.map((entry) => draftEntryPoint(entry));
+    if (!polygonIsValid(coordinates)) {
+      showMessage(STR.message.polygonInvalid);
+      return false;
+    }
+    const before = sceneSnapshot();
+    const pointIds = draft.points.map(createPointFromEntry);
+    const polygon = addObject({ type: "polygon", points: pointIds });
+    return commitNewObjects(before, pointIds.concat(polygon.id), {
+      activeId: polygon.id,
+      toolAfter: "move",
+      message: STR.message.polygonInvalid,
+    });
   }
 
-  function updateDrawingReadout() {
-    if (!state.drawing) return;
-    setText(dom.statLabel, STR.vertexLabel);
-    setText(dom.statValue, String(state.drawing.points.length));
-    setText(dom.maxStatus, "—");
-    setText(dom.minStatus, "—");
-    dom.maxStatus.removeAttribute("data-kind");
-    dom.minStatus.removeAttribute("data-kind");
-    setText(dom.verdict, state.drawing.error || STR.drawPrompt);
+  function pushRedoSnapshot(snapshot) {
+    state.redoStack.push(snapshot);
+    if (state.redoStack.length > 100) state.redoStack.shift();
   }
 
-  function beginDrawing(previous, focus) {
-    clearTimeout(state.eigenTimer);
-    state.eigenTimer = null;
-    setPlaying(false);
-    state.drawing = {
-      points: [],
-      cursor: null,
-      error: "",
-      previous,
-    };
-    state.vertexTool = null;
-    state.editMessage = "";
-    state.handles = [];
-    state.mesh = null;
-    clearSolutionState();
-    state.interaction = null;
-    state.hoverHandle = -1;
-    state.previewing = false;
-    updateDrawingReadout();
-    updateControls();
-    updateCursor();
-    requestRender();
-    if (focus) dom.overlay.focus?.({ preventScroll: true });
-  }
-
-  function startDrawing() {
-    if (state.drawing || !state.mesh || !state.handles.length) return;
-    const previous = {
-      handles: clonePoints(state.handles),
-      subdiv: state.subdiv,
-      customPolygon: state.customPolygon ? clonePoints(state.customPolygon) : null,
-      heatPlaying: state.heat.playing,
-    };
-    beginDrawing(previous, true);
-  }
-
-  function restoreDrawingState() {
-    if (!state.drawing) return null;
-    const previous = state.drawing.previous;
-    state.drawing = null;
-    state.vertexTool = null;
-    state.editMessage = "";
-    state.handles = clonePoints(previous.handles);
-    state.subdiv = previous.subdiv;
-    state.customPolygon = previous.customPolygon ? clonePoints(previous.customPolygon) : null;
-    state.mesh = null;
-    clearSolutionState();
-    state.interaction = null;
-    state.hoverHandle = -1;
-    state.previewing = false;
-    return previous;
-  }
-
-  function cancelDrawing() {
-    if (!state.drawing) return;
-    if (!state.drawing.previous) {
-      state.drawing.points = [];
-      state.drawing.cursor = null;
-      state.drawing.error = "";
-      updateDrawingReadout();
-      updateControls();
-      requestRender();
+  function undoAction() {
+    if (draftPickCount() > 0) {
+      removeLastDraftPick();
       return;
     }
-    const previous = restoreDrawingState();
-    if (!previous) return;
-    clearTimeout(state.eigenTimer);
-    state.eigenTimer = null;
-    if (!previewGeometry()) {
-      state.handles = [];
-      state.customPolygon = null;
-      beginDrawing(null, false);
-      return;
-    }
-    finalizeGeometry();
-    if (state.field === "heat" && previous.heatPlaying) setPlaying(true);
+    if (!state.undoStack.length) return;
+    const current = sceneSnapshot();
+    const previous = state.undoStack.pop();
+    pushRedoSnapshot(current);
+    state.draft = null;
+    state.selection = null;
+    clearMessage();
+    restoreScene(previous);
+    chooseActiveRegionFallback();
+    syncActiveRegion({ force: true });
     updateControls();
     updateCursor();
     requestRender();
   }
 
-  function finishDrawing() {
-    if (!state.drawing) return;
-    const points = state.drawing.points;
-    if (points.length < 3) {
-      state.drawing.error = STR.atLeastThree;
-      updateDrawingReadout();
-      updateControls();
-      requestRender();
-      return;
-    }
-    const trial = clonePoints(points);
-    if (!polygonIsValid(trial)) {
-      state.drawing.error = STR.drawInvalid;
-      updateDrawingReadout();
-      updateControls();
-      requestRender();
-      return;
-    }
-    if (signedArea(trial) < 0) trial.reverse();
-    const previous = state.drawing.previous;
-    clearTimeout(state.eigenTimer);
-    state.eigenTimer = null;
-    state.drawing = null;
-    state.vertexTool = null;
-    state.editMessage = "";
-    state.handles = trial;
-    state.subdiv = subdivisionFor(trial.length);
-    invalidateHeat();
-    clearSolutionState();
-    if (!previewGeometry()) {
-      state.drawing = {
-        points: trial,
-        cursor: null,
-        error: STR.drawInvalid,
-        previous,
-      };
-      setPlaying(false);
-      updateDrawingReadout();
-      updateControls();
-      requestRender();
-      return;
-    }
-    state.customPolygon = clonePoints(trial);
-    finalizeGeometry();
-    if (state.field === "heat" && previous.heatPlaying) setPlaying(true);
+  function redoAction() {
+    if (state.draft || !state.redoStack.length) return;
+    const current = sceneSnapshot();
+    const next = state.redoStack.pop();
+    state.undoStack.push(current);
+    if (state.undoStack.length > 100) state.undoStack.shift();
+    state.selection = null;
+    clearMessage();
+    restoreScene(next);
+    chooseActiveRegionFallback();
+    syncActiveRegion({ force: true });
     updateControls();
     updateCursor();
     requestRender();
   }
 
-  function undoDrawingPoint() {
-    if (!state.drawing || !state.drawing.points.length) return;
-    state.drawing.points.pop();
-    state.drawing.error = "";
-    updateDrawingReadout();
-    updateControls();
-    requestRender();
-  }
-
-  function addDrawingPoint(point) {
-    if (!state.drawing) return;
-    if (state.drawing.points.length >= MAX_VERTICES) {
-      state.drawing.error = STR.maxVertices;
-      updateDrawingReadout();
+  function setTool(tool) {
+    if (!STR.tool[tool]) return;
+    if (state.tool === tool) {
+      if (state.draft) cancelDraft();
       return;
     }
-    const last = state.drawing.points[state.drawing.points.length - 1];
-    const minDistance = 8 / Math.max(1, view.scale);
-    if (last && Math.hypot(point.x - last.x, point.y - last.y) < minDistance) return;
-    state.drawing.points.push({ x: point.x, y: point.y });
-    state.drawing.error = "";
-    updateDrawingReadout();
-    updateControls();
-    requestRender();
-  }
-
-  function setVertexTool(tool) {
-    if (state.drawing) return;
-    state.vertexTool = tool === "insert" || tool === "remove" ? tool : null;
-    state.editMessage = "";
-    state.hoverHandle = -1;
+    state.tool = tool;
+    state.draft = null;
+    state.selection = null;
+    clearMessage();
     updateControls();
     updateCursor();
     requestRender();
   }
 
-  function nearestBoundaryEdge(points, point) {
-    let bestIndex = -1;
-    let bestDistance = Infinity;
-    for (let i = 0; i < points.length; i += 1) {
-      const a = points[i];
-      const b = points[(i + 1) % points.length];
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const lengthSquared = dx * dx + dy * dy;
-      const t = lengthSquared
-        ? clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared, 0, 1)
-        : 0;
-      const px = a.x + t * dx;
-      const py = a.y + t * dy;
-      const distance = Math.hypot(point.x - px, point.y - py);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        bestIndex = i;
+  function deleteObjectById(id) {
+    if (!Number.isFinite(id)) return false;
+    const before = sceneSnapshot();
+    const doomed = dependentClosure([id]);
+    state.objects = state.objects.filter((object) => !doomed.has(object.id));
+    if (state.selection !== null && doomed.has(state.selection)) state.selection = null;
+    state.draft = null;
+    evaluateAllObjects();
+    chooseActiveRegionFallback();
+    pushUndoSnapshot(before);
+    clearMessage();
+    syncActiveRegion();
+    updateControls();
+    updateCursor();
+    requestRender();
+    return true;
+  }
+
+  function toolSelectAt(sx, sy, padding) {
+    const hit = findAnyObjectAt(sx, sy, padding);
+    if (!hit) {
+      state.selection = null;
+      clearMessage();
+      updateControls();
+      updateCursor();
+      requestRender();
+      return;
+    }
+    state.selection = hit.object.id;
+    if (isClosedRegionObject(hit.object) && state.activeRegionId !== hit.object.id) {
+      state.activeRegionId = hit.object.id;
+      syncActiveRegion({ force: true });
+    }
+    clearMessage();
+    updateControls();
+    updateCursor();
+    requestRender();
+  }
+
+  function toolDeleteAt(sx, sy, padding) {
+    const hit = findAnyObjectAt(sx, sy, padding);
+    if (!hit) return;
+    deleteObjectById(hit.object.id);
+  }
+
+  function toolAddPointAt(sx, sy, padding) {
+    if (findPointAt(sx, sy, padding)) {
+      showMessage(STR.message.pointExists);
+      return;
+    }
+    const entry = draftPointEntryFromScreen(sx, sy, padding);
+    const before = sceneSnapshot();
+    const id = createPointFromEntry(entry);
+    commitNewObjects(before, [id], { message: STR.message.invalidConstruction });
+  }
+
+
+  function handleSequenceCommit(result, message) {
+    if (result) return true;
+    removeLastDraftPick();
+    showMessage(message || STR.message.invalidConstruction);
+    return false;
+  }
+
+  function selectCircleCenter(object) {
+    const center = byId.get(object.center);
+    if (!center) {
+      showMessage(STR.message.invalidConstruction);
+      return;
+    }
+    state.selection = center.id;
+    showMessage(STR.message.centerSelected);
+    updateCursor();
+    requestRender();
+  }
+
+  function toolMidpointAt(sx, sy, padding) {
+    const draft = currentDraft();
+    if (!draft || !draft.order.length) {
+      const pointHit = findPointAt(sx, sy, padding);
+      if (pointHit) {
+        const next = makeDraft();
+        draftAddPoint(next, {
+          id: pointHit.object.id,
+          x: pointHit.object.x,
+          y: pointHit.object.y,
+        });
+        finishDraftChange();
+        return;
+      }
+      const edge = findLineTargetAt(sx, sy, padding, { edgesOnly: true });
+      const circle = findCircleTargetAt(sx, sy, padding);
+      if (edge || circle) {
+        if (circle && (!edge || circle.distance <= edge.distance)) {
+          selectCircleCenter(circle.object);
+          return;
+        }
+        const before = sceneSnapshot();
+        const midpoint = addObject({
+          type: "point",
+          kind: "midpoint",
+          ref: edge.ref,
+        });
+        commitNewObjects(before, [midpoint.id], {
+          message: STR.message.invalidConstruction,
+        });
+        return;
+      }
+      const next = makeDraft();
+      draftAddPoint(next, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
+      return;
+    }
+    if (draft.points.length === 1) {
+      const entry = draftPointEntryFromScreen(sx, sy, padding);
+      if (draftContainsPoint(draft, entry)) {
+        showMessage(STR.message.distinctPoints);
+        return;
+      }
+      draftAddPoint(draft, entry);
+      const before = sceneSnapshot();
+      const pointIds = draft.points.map(createPointFromEntry);
+      const midpoint = addObject({
+        type: "point",
+        kind: "midpoint",
+        a: pointIds[0],
+        b: pointIds[1],
+      });
+      const result = commitNewObjects(before, pointIds.concat(midpoint.id), {
+        message: STR.message.invalidConstruction,
+      });
+      handleSequenceCommit(result, STR.message.invalidConstruction);
+    }
+  }
+
+  function finishLineWithPoint(draft) {
+    const before = sceneSnapshot();
+    const pointId = createPointFromEntry(draft.points[0]);
+    const line = addObject({
+      type: "line",
+      kind: state.tool,
+      base: draft.refs[0],
+      point: pointId,
+    });
+    const result = commitNewObjects(before, [pointId, line.id], {
+      message: STR.message.invalidConstruction,
+    });
+    handleSequenceCommit(result, STR.message.invalidConstruction);
+  }
+
+  function toolParallelPerpendicularAt(sx, sy, padding) {
+    const draft = currentDraft();
+    if (!draft || !draft.order.length) {
+      const pointHit = findPointAt(sx, sy, padding);
+      if (pointHit) {
+        const next = makeDraft();
+        draftAddPoint(next, {
+          id: pointHit.object.id,
+          x: pointHit.object.x,
+          y: pointHit.object.y,
+        });
+        finishDraftChange();
+        return;
+      }
+      const line = findLineTargetAt(sx, sy, padding);
+      if (line) {
+        const next = makeDraft();
+        draftAddRef(next, line.ref);
+        finishDraftChange();
+        return;
+      }
+      const next = makeDraft();
+      draftAddPoint(next, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
+      return;
+    }
+    if (draft.refs.length === 1 && draft.points.length === 0) {
+      draftAddPoint(draft, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
+      finishLineWithPoint(draft);
+      return;
+    }
+    if (draft.points.length === 1 && draft.refs.length === 0) {
+      const line = findLineTargetAt(sx, sy, padding);
+      if (!line) {
+        showMessage(STR.message.needLine);
+        return;
+      }
+      draftAddRef(draft, line.ref);
+      finishDraftChange();
+      finishLineWithPoint(draft);
+    }
+  }
+
+  function toolPerpBisectorAt(sx, sy, padding) {
+    const draft = currentDraft();
+    if (!draft || !draft.order.length) {
+      const pointHit = findPointAt(sx, sy, padding);
+      if (pointHit) {
+        const next = makeDraft();
+        draftAddPoint(next, {
+          id: pointHit.object.id,
+          x: pointHit.object.x,
+          y: pointHit.object.y,
+        });
+        finishDraftChange();
+        return;
+      }
+      const edge = findLineTargetAt(sx, sy, padding, { edgesOnly: true });
+      if (edge) {
+        const before = sceneSnapshot();
+        const line = addObject({
+          type: "line",
+          kind: "perp-bisector",
+          base: edge.ref,
+        });
+        commitNewObjects(before, [line.id], {
+          message: STR.message.invalidConstruction,
+        });
+        return;
+      }
+      const next = makeDraft();
+      draftAddPoint(next, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
+      return;
+    }
+    if (draft.points.length === 1) {
+      const entry = draftPointEntryFromScreen(sx, sy, padding);
+      if (draftContainsPoint(draft, entry)) {
+        showMessage(STR.message.distinctPoints);
+        return;
+      }
+      draftAddPoint(draft, entry);
+      const before = sceneSnapshot();
+      const pointIds = draft.points.map(createPointFromEntry);
+      const line = addObject({
+        type: "line",
+        kind: "perp-bisector",
+        a: pointIds[0],
+        b: pointIds[1],
+      });
+      const result = commitNewObjects(before, pointIds.concat(line.id), {
+        message: STR.message.invalidConstruction,
+      });
+      handleSequenceCommit(result, STR.message.invalidConstruction);
+    }
+  }
+
+  function commitAnglePoints(draft) {
+    const before = sceneSnapshot();
+    const pointIds = draft.points.map(createPointFromEntry);
+    const line = addObject({
+      type: "line",
+      kind: "angle-bisector",
+      a: pointIds[0],
+      b: pointIds[1],
+      c: pointIds[2],
+    });
+    const result = commitNewObjects(before, pointIds.concat(line.id), {
+      message: STR.message.invalidConstruction,
+    });
+    handleSequenceCommit(result, STR.message.invalidConstruction);
+  }
+
+  function commitAngleLines(draft) {
+    const before = sceneSnapshot();
+    const line0 = addObject({
+      type: "line",
+      kind: "bisector-lines",
+      lineA: draft.refs[0],
+      lineB: draft.refs[1],
+      branch: 0,
+    });
+    const line1 = addObject({
+      type: "line",
+      kind: "bisector-lines",
+      lineA: draft.refs[0],
+      lineB: draft.refs[1],
+      branch: 1,
+    });
+    const result = commitNewObjects(before, [line0.id, line1.id], {
+      message: STR.message.invalidConstruction,
+    });
+    handleSequenceCommit(result, STR.message.invalidConstruction);
+  }
+
+  function toolAngleBisectorAt(sx, sy, padding) {
+    const draft = currentDraft();
+    if (!draft || !draft.order.length) {
+      const pointHit = findPointAt(sx, sy, padding);
+      if (pointHit) {
+        const next = makeDraft("points");
+        draftAddPoint(next, {
+          id: pointHit.object.id,
+          x: pointHit.object.x,
+          y: pointHit.object.y,
+        });
+        finishDraftChange();
+        return;
+      }
+      const line = findLineTargetAt(sx, sy, padding);
+      if (line) {
+        const next = makeDraft("lines");
+        draftAddRef(next, line.ref);
+        finishDraftChange();
+        return;
+      }
+      const next = makeDraft("points");
+      draftAddPoint(next, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
+      return;
+    }
+    if (draft.mode === "points") {
+      if (draft.points.length >= 3) return;
+      const entry = draftPointEntryFromScreen(sx, sy, padding);
+      if (draftContainsPoint(draft, entry)) {
+        showMessage(STR.message.needThreePoints);
+        return;
+      }
+      draftAddPoint(draft, entry);
+      if (draft.points.length === 3) {
+        finishDraftChange();
+        commitAnglePoints(draft);
+      } else {
+        finishDraftChange();
+      }
+      return;
+    }
+    if (draft.mode === "lines") {
+      if (draft.refs.length >= 2) return;
+      const line = findLineTargetAt(sx, sy, padding);
+      if (!line) {
+        showMessage(STR.message.needLine);
+        return;
+      }
+      if (refsEqual(draft.refs[0], line.ref)) {
+        showMessage(STR.message.differentLines);
+        return;
+      }
+      draftAddRef(draft, line.ref);
+      const lineA = lineFromRef(draft.refs[0]);
+      const lineB = lineFromRef(draft.refs[1]);
+      if (!lineA || !lineB) {
+        removeLastDraftPick();
+        showMessage(STR.message.invalidConstruction);
+        return;
+      }
+      const determinant = lineA.dx * lineB.dy - lineA.dy * lineB.dx;
+      if (Math.abs(determinant) < 1e-8) {
+        removeLastDraftPick();
+        showMessage(STR.message.parallelLines);
+        return;
+      }
+      finishDraftChange();
+      commitAngleLines(draft);
+    }
+  }
+
+  function completeTangents(draft) {
+    if (draft.points.length !== 1 || draft.refs.length !== 1) return;
+    const circle = circleFromRef(draft.refs[0]);
+    const pointEntry = draft.points[0];
+    const point = draftEntryPoint(pointEntry);
+    if (!circle) {
+      removeLastDraftPick();
+      showMessage(STR.message.needCircle);
+      return;
+    }
+    const vx = point.x - circle.cx;
+    const vy = point.y - circle.cy;
+    const d2 = vx * vx + vy * vy;
+    const r2 = circle.r * circle.r;
+    if (d2 < r2 - 1e-8) {
+      draft.points = [];
+      draft.order = draft.order.filter((item) => item.kind !== "point");
+      showMessage(STR.message.tangentInside);
+      updateCursor();
+      requestRender();
+      return;
+    }
+    const before = sceneSnapshot();
+    const pointId = createPointFromEntry(pointEntry);
+    const lineIds = [];
+    const branches = Math.abs(d2 - r2) <= 1e-8 ? [0] : [0, 1];
+    for (const branch of branches) {
+      const line = addObject({
+        type: "line",
+        kind: "tangent",
+        base: draft.refs[0],
+        point: pointId,
+        branch,
+      });
+      lineIds.push(line.id);
+    }
+    const result = commitNewObjects(before, [pointId].concat(lineIds), {
+      message: STR.message.invalidConstruction,
+    });
+    if (!result) {
+      removeLastDraftPick();
+      showMessage(STR.message.invalidConstruction);
+    }
+  }
+
+  function toolTangentsAt(sx, sy, padding) {
+    const draft = currentDraft();
+    if (!draft || !draft.order.length) {
+      const pointHit = findPointAt(sx, sy, padding);
+      if (pointHit) {
+        const next = makeDraft();
+        draftAddPoint(next, {
+          id: pointHit.object.id,
+          x: pointHit.object.x,
+          y: pointHit.object.y,
+        });
+        finishDraftChange();
+        return;
+      }
+      const circle = findCircleTargetAt(sx, sy, padding);
+      if (circle) {
+        const next = makeDraft();
+        draftAddRef(next, circle.ref);
+        finishDraftChange();
+        return;
+      }
+      const next = makeDraft();
+      draftAddPoint(next, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
+      return;
+    }
+    if (draft.points.length === 1 && draft.refs.length === 0) {
+      const circle = findCircleTargetAt(sx, sy, padding);
+      if (!circle) {
+        showMessage(STR.message.needCircle);
+        return;
+      }
+      draftAddRef(draft, circle.ref);
+      finishDraftChange();
+      completeTangents(draft);
+      return;
+    }
+    if (draft.refs.length === 1 && draft.points.length === 0) {
+      draftAddPoint(draft, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
+      completeTangents(draft);
+      return;
+    }
+    if (draft.points.length === 1 && draft.refs.length === 1) {
+      finishDraftChange();
+      completeTangents(draft);
+    }
+  }
+
+  function toolPolygonAt(sx, sy, padding) {
+    const draft = currentDraft();
+    if (draft && draft.points.length) {
+      const first = project(
+        draftEntryPoint(draft.points[0]).x,
+        draftEntryPoint(draft.points[0]).y
+      );
+      const touch = Boolean(state.pointer && state.pointer.touch);
+      if (Math.hypot(sx - first.x, sy - first.y) <= (touch ? 20 : 14)) {
+        if (draft.points.length >= 3) {
+          finishPolygonDraft();
+        } else {
+          showMessage(STR.message.polygonNeedThree);
+        }
+        return;
       }
     }
-    return { index: bestIndex, distance: bestDistance };
+    const entry = draftPointEntryFromScreen(sx, sy, padding);
+    if (draft && draftContainsPoint(draft, entry)) {
+      showMessage(STR.message.pointExists);
+      return;
+    }
+    const next = draft || makeDraft();
+    if (next.points.length >= MAX_VERTICES) {
+      showMessage(STR.message.polygonTooMany);
+      return;
+    }
+    draftAddPoint(next, entry);
+    finishDraftChange();
   }
 
-  function insertVertexAt(point) {
-    if (!state.mesh || !state.handles.length) return;
-    if (state.handles.length >= MAX_VERTICES) {
-      state.editMessage = STR.maxVertices;
-      updateControls();
-      return;
+  function commitRegularPolygon(draft) {
+    const sides = clamp(Math.round(state.regularSides), 3, MAX_VERTICES);
+    const pointIds = draft.points.map(createPointFromEntry);
+    const before = sceneSnapshot();
+    const vertexIds = [];
+    const [a, b] = pointIds;
+    vertexIds.push(a, b);
+    for (let k = 2; k < sides; k += 1) {
+      const vertex = addObject({
+        type: "point",
+        kind: "regularVertex",
+        a,
+        b,
+        index: k,
+        sides,
+      });
+      vertexIds.push(vertex.id);
     }
-    const proximity = 9 / Math.max(1, view.scale);
-    for (const handle of state.handles) {
-      if (Math.hypot(point.x - handle.x, point.y - handle.y) < proximity) return;
-    }
-    const edge = nearestBoundaryEdge(state.handles, point);
-    if (edge.index < 0) return;
-    const trial = clonePoints(state.handles);
-    trial.splice(edge.index + 1, 0, { x: point.x, y: point.y });
-    if (!polygonIsValid(trial)) {
-      state.editMessage = STR.toolError;
-      updateControls();
-      return;
-    }
-    const previousHandles = state.handles;
-    const previousSubdiv = state.subdiv;
-    state.handles = trial;
-    state.subdiv = subdivisionFor(trial.length);
-    state.editMessage = "";
-    if (!previewGeometry()) {
-      state.handles = previousHandles;
-      state.subdiv = previousSubdiv;
-      state.editMessage = STR.toolError;
-      updateControls();
-      return;
-    }
-    invalidateHeat();
-    finalizeGeometry();
-    updateControls();
+    const polygon = addObject({ type: "polygon", points: vertexIds });
+    const result = commitNewObjects(before, vertexIds.concat(polygon.id), {
+      activeId: polygon.id,
+      toolAfter: "move",
+      message: STR.message.polygonInvalid,
+    });
+    handleSequenceCommit(result, STR.message.polygonInvalid);
   }
 
-  function removeVertexAt(index) {
-    if (!state.mesh || !state.handles.length) return;
-    if (state.handles.length <= 3) {
-      state.editMessage = STR.atLeastThree;
-      updateControls();
+  function toolRegularPolygonAt(sx, sy, padding) {
+    const draft = currentDraft();
+    if (!draft || !draft.order.length) {
+      const next = makeDraft();
+      draftAddPoint(next, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
       return;
     }
-    const trial = state.handles.filter((_, i) => i !== index);
-    if (!polygonIsValid(trial)) {
-      state.editMessage = STR.toolError;
-      updateControls();
+    if (draft.points.length === 1) {
+      const entry = draftPointEntryFromScreen(sx, sy, padding);
+      if (draftContainsPoint(draft, entry)) {
+        showMessage(STR.message.distinctPoints);
+        return;
+      }
+      draftAddPoint(draft, entry);
+      finishDraftChange();
+      commitRegularPolygon(draft);
+    }
+  }
+
+  function toolCircleAt(sx, sy, padding) {
+    const draft = currentDraft();
+    if (!draft || !draft.order.length) {
+      const next = makeDraft();
+      draftAddPoint(next, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
       return;
     }
-    const previousHandles = state.handles;
-    const previousSubdiv = state.subdiv;
-    state.handles = trial;
-    state.subdiv = subdivisionFor(trial.length);
-    state.editMessage = "";
-    if (!previewGeometry()) {
-      state.handles = previousHandles;
-      state.subdiv = previousSubdiv;
-      state.editMessage = STR.toolError;
-      updateControls();
+    if (draft.points.length === 1) {
+      const entry = draftPointEntryFromScreen(sx, sy, padding);
+      if (draftContainsPoint(draft, entry)) {
+        showMessage(STR.message.distinctPoints);
+        return;
+      }
+      const center = draftEntryPoint(draft.points[0]);
+      const through = draftEntryPoint(entry);
+      if (Math.hypot(center.x - through.x, center.y - through.y) < 1e-6) {
+        showMessage(STR.message.circleDegenerate);
+        return;
+      }
+      draftAddPoint(draft, entry);
+      finishDraftChange();
+      const before = sceneSnapshot();
+      const pointIds = draft.points.map(createPointFromEntry);
+      const circle = addObject({
+        type: "circle",
+        center: pointIds[0],
+        through: pointIds[1],
+      });
+      const result = commitNewObjects(before, pointIds.concat(circle.id), {
+        activeId: circle.id,
+        toolAfter: "move",
+        message: STR.message.circleDegenerate,
+      });
+      handleSequenceCommit(result, STR.message.circleDegenerate);
+    }
+  }
+
+  function toolArcSectorAt(kind, sx, sy, padding) {
+    const draft = currentDraft();
+    if (!draft || !draft.order.length) {
+      const next = makeDraft();
+      draftAddPoint(next, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
       return;
     }
-    invalidateHeat();
-    finalizeGeometry();
+    if (draft.points.length < 3) {
+      const entry = draftPointEntryFromScreen(sx, sy, padding);
+      if (draftContainsPoint(draft, entry)) {
+        showMessage(
+          draft.points.length === 2 ? STR.message.arcDegenerate : STR.message.distinctPoints
+        );
+        return;
+      }
+      if (draft.points.length === 1) {
+        const center = draftEntryPoint(draft.points[0]);
+        const start = draftEntryPoint(entry);
+        if (Math.hypot(center.x - start.x, center.y - start.y) < 1e-6) {
+          showMessage(STR.message.distinctPoints);
+          return;
+        }
+      } else if (draft.points.length === 2) {
+        const center = draftEntryPoint(draft.points[0]);
+        const start = draftEntryPoint(draft.points[1]);
+        const end = draftEntryPoint(entry);
+        const a0 = Math.atan2(start.y - center.y, start.x - center.x);
+        const a1 = Math.atan2(end.y - center.y, end.x - center.x);
+        if (sweptAngle(a0, a1) < 1e-6) {
+          showMessage(STR.message.arcDegenerate);
+          return;
+        }
+      }
+      draftAddPoint(draft, entry);
+      if (draft.points.length < 3) {
+        finishDraftChange();
+        return;
+      }
+      const before = sceneSnapshot();
+      const pointIds = draft.points.map(createPointFromEntry);
+      const shape = addObject({
+        type: kind,
+        center: pointIds[0],
+        start: pointIds[1],
+        end: pointIds[2],
+      });
+      const options = { message: STR.message.arcDegenerate };
+      if (kind === "sector") {
+        options.activeId = shape.id;
+        options.toolAfter = "move";
+      }
+      const result = commitNewObjects(before, pointIds.concat(shape.id), options);
+      handleSequenceCommit(result, STR.message.arcDegenerate);
+    }
+  }
+
+  function handleToolClick(sx, sy, event) {
+    clearMessage();
+    const touch = Boolean(event && event.pointerType === "touch");
+    state.pointer = { x: sx, y: sy, touch };
+    const padding = touch ? 17 : 10;
+    switch (state.tool) {
+      case "point":
+        toolAddPointAt(sx, sy, padding);
+        break;
+      case "select":
+        toolSelectAt(sx, sy, padding);
+        break;
+      case "delete":
+        toolDeleteAt(sx, sy, padding);
+        break;
+      case "midpoint":
+        toolMidpointAt(sx, sy, padding);
+        break;
+      case "perpendicular":
+      case "parallel":
+        toolParallelPerpendicularAt(sx, sy, padding);
+        break;
+      case "perp-bisector":
+        toolPerpBisectorAt(sx, sy, padding);
+        break;
+      case "angle-bisector":
+        toolAngleBisectorAt(sx, sy, padding);
+        break;
+      case "tangents":
+        toolTangentsAt(sx, sy, padding);
+        break;
+      case "polygon":
+        toolPolygonAt(sx, sy, padding);
+        break;
+      case "regular-polygon":
+        toolRegularPolygonAt(sx, sy, padding);
+        break;
+      case "circle":
+        toolCircleAt(sx, sy, padding);
+        break;
+      case "arc":
+        toolArcSectorAt("arc", sx, sy, padding);
+        break;
+      case "sector":
+        toolArcSectorAt("sector", sx, sy, padding);
+        break;
+      default:
+        break;
+    }
     updateControls();
+    updateCursor();
   }
 
   function setFieldMode(mode) {
-    if (mode === state.field || !state.mesh || state.drawing) return;
+    if (mode === state.field || !state.mesh || state.previewing || state.interaction) return;
     clearTimeout(state.eigenTimer);
     state.eigenTimer = null;
     ensureModel();
@@ -2465,6 +4411,8 @@
       state.mesh &&
       state.heat.initialized &&
       !state.modelDirty &&
+      !state.previewing &&
+      !state.interaction &&
       !document.hidden
     ) {
       if (!lastHeatTick) lastHeatTick = timestamp;
@@ -2479,202 +4427,338 @@
     window.requestAnimationFrame(heatLoop);
   }
 
-  function setHover(index) {
-    if (state.hoverHandle === index) return;
-    state.hoverHandle = index;
+  function updateCursor() {
+    if (!dom.overlay || !view.w || !view.h) return;
+    if (state.interaction) {
+      dom.overlay.style.cursor =
+        state.interaction.type === "drag-point" ? "grabbing" : "crosshair";
+      return;
+    }
+    if (state.tool === "move") {
+      const pointer = state.pointer;
+      if (
+        pointer &&
+        findDraggablePointAt(
+          pointer.x,
+          pointer.y,
+          pointer.touch ? 18 : 12
+        )
+      ) {
+        dom.overlay.style.cursor = "grab";
+      } else if (state.field === "heat" && state.mesh) {
+        dom.overlay.style.cursor = "crosshair";
+      } else {
+        dom.overlay.style.cursor = "default";
+      }
+      return;
+    }
+    dom.overlay.style.cursor = "crosshair";
+  }
+
+  function updateDraggedPoint(interaction, sx, sy) {
+    const object = byId.get(interaction.pointId);
+    if (
+      !object ||
+      object.type !== "point" ||
+      (object.kind !== "free" && object.kind !== "onObject")
+    ) {
+      return false;
+    }
+    const world = screenToWorld(
+      clamp(sx, 7, Math.max(7, view.w - 7)),
+      clamp(sy, 7, Math.max(7, view.h - 7))
+    );
+    if (!Number.isFinite(world.x) || !Number.isFinite(world.y)) return false;
+    const previous = { x: object.x, y: object.y, param: object.param };
+    if (object.kind === "free") {
+      object.x = world.x;
+      object.y = world.y;
+    } else {
+      const path = pathFromRef(object.ref);
+      if (!path) return false;
+      const param = pathParameterFromPoint(path, world.x, world.y);
+      if (param === null || !Number.isFinite(param)) return false;
+      object.param = param;
+    }
+    evaluateAllObjects();
+    const active = activeRegionObject();
+    if (
+      active &&
+      isClosedRegionObject(active) &&
+      !regionBoundary(active)
+    ) {
+      object.x = previous.x;
+      object.y = previous.y;
+      if (previous.param !== undefined) object.param = previous.param;
+      else delete object.param;
+      evaluateAllObjects();
+      return false;
+    }
+    syncActiveRegion({ preview: true });
+    return true;
+  }
+
+  function finalizePointDrag(interaction) {
+    if (!interaction.moved) return;
+    pushUndoSnapshot(interaction.before);
+    clearMessage();
+    evaluateAllObjects();
+    chooseActiveRegionFallback();
+    syncActiveRegion({ force: true });
+    updateControls();
     updateCursor();
     requestRender();
   }
 
-  function updateCursor() {
-    if (!dom.overlay) return;
-    if (state.drawing) {
-      dom.overlay.style.cursor = "crosshair";
-    } else if (state.vertexTool) {
-      dom.overlay.style.cursor = state.hoverHandle >= 0 ? "pointer" : "crosshair";
-    } else if (state.interaction) {
-      dom.overlay.style.cursor =
-        state.interaction.type === "handle" ? "grabbing" : "crosshair";
-    } else if (state.hoverHandle >= 0) {
-      dom.overlay.style.cursor = "grab";
-    } else if (state.field === "heat") {
-      dom.overlay.style.cursor = "crosshair";
-    } else {
-      dom.overlay.style.cursor = "default";
-    }
-  }
-
   function handlePointerDown(event) {
+    if (state.interaction) return;
     if (event.button !== undefined && event.button !== 0) return;
+    if (event.isPrimary === false) return;
     const point = eventPoint(event);
-    if (state.drawing) {
-      const drawing = state.drawing;
-      if (drawing.points.length >= 3) {
-        const first = project(drawing.points[0].x, drawing.points[0].y);
-        const closePadding = event.pointerType === "touch" ? 20 : 14;
-        if (Math.hypot(point.x - first.x, point.y - first.y) <= closePadding) {
-          finishDrawing();
-          event.preventDefault();
-          return;
-        }
+    const touch = event.pointerType === "touch";
+    state.pointer = { x: point.x, y: point.y, touch };
+    dom.overlay.focus({ preventScroll: true });
+    if (state.tool === "move") {
+      clearMessage();
+      const dragging = findDraggablePointAt(point.x, point.y, touch ? 20 : 12);
+      if (dragging) {
+        state.interaction = {
+          type: "drag-point",
+          pointId: dragging.object.id,
+          pointerId: event.pointerId,
+          startX: point.x,
+          startY: point.y,
+          moved: false,
+          before: sceneSnapshot(),
+        };
+        dom.overlay.setPointerCapture?.(event.pointerId);
+        updateCursor();
+        event.preventDefault();
+        return;
       }
-      addDrawingPoint(screenToWorld(point.x, point.y));
-      event.preventDefault();
-      return;
-    }
-    if (!overlayScreenX) return;
-    const padding = event.pointerType === "touch" ? 20 : 14;
-    if (state.vertexTool === "insert") {
-      insertVertexAt(screenToWorld(point.x, point.y));
-      event.preventDefault();
-      return;
-    }
-    if (state.vertexTool === "remove") {
-      const target = findHandleAt(point.x, point.y, padding);
-      if (target >= 0) removeVertexAt(target);
-      event.preventDefault();
-      return;
-    }
-    const handle = findHandleAt(point.x, point.y, padding);
-    if (handle >= 0) {
-      state.interaction = {
-        type: "handle",
-        handle,
-        pointerId: event.pointerId,
-        moved: false,
-      };
-      dom.overlay.setPointerCapture?.(event.pointerId);
+      if (findPointAt(point.x, point.y, touch ? 20 : 12)) {
+        updateControls();
+        event.preventDefault();
+        return;
+      }
+      if (state.field === "heat" && state.mesh) {
+        state.interaction = {
+          type: "heat",
+          pointerId: event.pointerId,
+          startX: point.x,
+          startY: point.y,
+          moved: false,
+        };
+        dom.overlay.setPointerCapture?.(event.pointerId);
+        updateCursor();
+        event.preventDefault();
+        return;
+      }
+      updateControls();
       updateCursor();
-      event.preventDefault();
       return;
     }
-    if (state.field !== "heat") return;
-    state.interaction = {
-      type: "background",
-      startX: point.x,
-      startY: point.y,
-      moved: false,
-      pointerId: event.pointerId,
-    };
-    dom.overlay.setPointerCapture?.(event.pointerId);
-    updateCursor();
+    handleToolClick(point.x, point.y, event);
     event.preventDefault();
   }
 
   function handlePointerMove(event) {
     const point = eventPoint(event);
-    if (state.drawing) {
-      state.drawing.cursor = screenToWorld(point.x, point.y);
-      requestRender();
-      return;
-    }
-    if (!state.interaction) {
-      const padding = event.pointerType === "touch" ? 20 : 14;
-      if (state.vertexTool === "insert") {
-        setHover(-1);
+    const touch = event.pointerType === "touch";
+    state.pointer = { x: point.x, y: point.y, touch };
+    const interaction = state.interaction;
+    if (interaction) {
+      if (interaction.pointerId !== undefined && interaction.pointerId !== event.pointerId) return;
+      if (interaction.type === "drag-point") {
+        const distance = Math.hypot(
+          point.x - interaction.startX,
+          point.y - interaction.startY
+        );
+        if (!interaction.moved && distance < 3) return;
+        if (updateDraggedPoint(interaction, point.x, point.y)) {
+          interaction.moved = true;
+          state.previewing = true;
+          requestRender();
+        }
+        event.preventDefault();
         return;
       }
-      setHover(findHandleAt(point.x, point.y, padding));
+      if (interaction.type === "heat") {
+        if (!interaction.moved) {
+          const distance = Math.hypot(
+            point.x - interaction.startX,
+            point.y - interaction.startY
+          );
+          if (distance < 4) return;
+          interaction.moved = true;
+        }
+        event.preventDefault();
+        return;
+      }
       return;
     }
-    const interaction = state.interaction;
-    if (interaction.type === "handle") {
-      const handle = state.handles[interaction.handle];
-      const next = screenToWorld(
-        clamp(point.x, 7, Math.max(7, view.w - 7)),
-        clamp(point.y, 7, Math.max(7, view.h - 7))
+    if (state.draft) {
+      state.draft.cursor = screenToWorld(
+        clamp(point.x, 0, Math.max(0, view.w)),
+        clamp(point.y, 0, Math.max(0, view.h))
       );
-      if (!Number.isFinite(next.x) || !Number.isFinite(next.y)) return;
-      if (Math.hypot(next.x - handle.x, next.y - handle.y) < 1e-4) return;
-      const trial = state.handles.map((item) => ({ x: item.x, y: item.y }));
-      trial[interaction.handle] = next;
-      if (!polygonIsValid(trial)) return;
-      state.handles = trial;
-      interaction.moved = true;
-      previewGeometry();
-      state.previewing = true;
-      event.preventDefault();
-      return;
+      requestRender();
     }
-    const dx = point.x - interaction.startX;
-    const dy = point.y - interaction.startY;
-    if (!interaction.moved && Math.hypot(dx, dy) < 4) return;
-    interaction.moved = true;
-    event.preventDefault();
+    updateCursor();
   }
 
   function handlePointerUp(event) {
-    if (!state.interaction) return;
     const interaction = state.interaction;
+    if (!interaction) return;
+    if (interaction.pointerId !== undefined && interaction.pointerId !== event.pointerId) return;
     const point = eventPoint(event);
     state.interaction = null;
-    state.hoverHandle = -1;
-    state.previewing = false;
     if (dom.overlay.hasPointerCapture?.(event.pointerId)) {
       dom.overlay.releasePointerCapture?.(event.pointerId);
     }
-    if (interaction.type === "handle") {
-      if (interaction.moved) finalizeGeometry();
-    } else if (!interaction.moved && state.field === "heat") {
-      const sign = event.shiftKey ? -state.heat.sign : state.heat.sign;
-      addHeatSource(point.x, point.y, sign);
+    if (interaction.type === "drag-point") {
+      finalizePointDrag(interaction);
+    } else if (interaction.type === "heat") {
+      if (!interaction.moved && state.field === "heat" && state.mesh) {
+        const sign = event.shiftKey ? -state.heat.sign : state.heat.sign;
+        addHeatSource(point.x, point.y, sign);
+        updateControls();
+        requestRender();
+      }
     }
+    state.pointer = { x: point.x, y: point.y, touch: event.pointerType === "touch" };
     updateCursor();
     requestRender();
     event.preventDefault();
   }
 
-  function handlePointerCancel() {
-    if (!state.interaction) return;
-    const wasHandle = state.interaction.type === "handle" && state.interaction.moved;
+  function handlePointerCancel(event) {
+    const interaction = state.interaction;
+    if (!interaction) return;
+    if (interaction.pointerId !== undefined && interaction.pointerId !== event.pointerId) return;
     state.interaction = null;
-    state.hoverHandle = -1;
-    state.previewing = false;
-    if (wasHandle) finalizeGeometry();
+    if (dom.overlay.hasPointerCapture?.(event.pointerId)) {
+      dom.overlay.releasePointerCapture?.(event.pointerId);
+    }
+    if (interaction.type === "drag-point") {
+      finalizePointDrag(interaction);
+    }
     updateCursor();
     requestRender();
   }
 
-  function handleKeyDown(event) {
-    if (!state.drawing) return;
-    const target = event.target;
-    const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
-    const formField =
+  function isFormField(target) {
+    if (!target) return false;
+    const tag = target.tagName ? target.tagName.toLowerCase() : "";
+    return (
       tag === "input" ||
       tag === "select" ||
       tag === "textarea" ||
-      (target && target.isContentEditable);
+      Boolean(target.isContentEditable)
+    );
+  }
+
+  function handleKeyDown(event) {
+    if (state.interaction) return;
+    if (isFormField(event.target)) return;
+    if (event.ctrlKey || event.metaKey) {
+      if (event.altKey) return;
+      const key = String(event.key || "").toLowerCase();
+      if (key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redoAction();
+        else undoAction();
+        return;
+      }
+      if (key === "y") {
+        event.preventDefault();
+        redoAction();
+        return;
+      }
+    }
     if (event.key === "Escape") {
-      event.preventDefault();
-      cancelDrawing();
+      if (state.draft) {
+        event.preventDefault();
+        cancelDraft();
+      } else if (state.selection !== null) {
+        event.preventDefault();
+        state.selection = null;
+        clearMessage();
+        updateControls();
+        requestRender();
+      }
       return;
     }
     if (event.key === "Enter") {
-      if (target && target.closest && target.closest("button, a, input, select, textarea")) {
-        return;
+      const target = event.target;
+      if (target && target.closest && target.closest("button, a")) return;
+      if (state.tool === "polygon" && currentDraft()) {
+        event.preventDefault();
+        finishPolygonDraft();
       }
-      event.preventDefault();
-      finishDrawing();
       return;
     }
-    if ((event.key === "Backspace" || event.key === "Delete") && !formField) {
-      event.preventDefault();
-      undoDrawingPoint();
+    if (event.key === "Backspace" || event.key === "Delete") {
+      const target = event.target;
+      if (target && target.closest && target.closest("button, a")) return;
+      if (state.draft && draftPickCount() > 0) {
+        event.preventDefault();
+        removeLastDraftPick();
+        return;
+      }
+      if (state.selection !== null) {
+        event.preventDefault();
+        deleteObjectById(state.selection);
+      }
     }
+  }
+
+  function normalizeSidesInput() {
+    const raw = String(dom.sides.value).trim();
+    const value = Number(raw);
+    let sides = state.regularSides;
+    let invalid = false;
+    if (raw === "" || !Number.isFinite(value) || !Number.isInteger(value)) {
+      invalid = true;
+      sides = state.regularSides;
+    } else if (value < 3 || value > MAX_VERTICES) {
+      invalid = true;
+      sides = clamp(value, 3, MAX_VERTICES);
+    } else {
+      sides = value;
+    }
+    state.regularSides = sides;
+    dom.sides.value = String(sides);
+    if (invalid) {
+      showMessage(STR.message.sidesInvalid);
+    } else {
+      clearMessage();
+      updateControls();
+    }
+    requestRender();
   }
 
   function wireEvents() {
     dom.tabs.forEach((button) => {
       button.addEventListener("click", () => setFieldMode(button.dataset.field));
     });
-    dom.toolMove?.addEventListener("click", () => setVertexTool(null));
-    dom.resetShape?.addEventListener("click", resetCurrentShape);
-    dom.drawShape?.addEventListener("click", startDrawing);
-    dom.insertPoint?.addEventListener("click", () => setVertexTool("insert"));
-    dom.removePoint?.addEventListener("click", () => setVertexTool("remove"));
-    dom.undoPoint?.addEventListener("click", undoDrawingPoint);
-    dom.finishShape?.addEventListener("click", finishDrawing);
-    dom.cancelShape?.addEventListener("click", cancelDrawing);
+    for (const button of dom.toolButtons) {
+      button.addEventListener("click", () => setTool(button.dataset.tool));
+    }
+    dom.undo?.addEventListener("click", undoAction);
+    dom.redo?.addEventListener("click", redoAction);
+    dom.finishShape?.addEventListener("click", finishPolygonDraft);
+    dom.cancelShape?.addEventListener("click", cancelDraft);
+    dom.sides?.addEventListener("input", () => {
+      const value = Number(dom.sides.value);
+      if (Number.isInteger(value) && value >= 3 && value <= MAX_VERTICES) {
+        state.regularSides = value;
+        clearMessage();
+        updateControls();
+        requestRender();
+      }
+    });
+    dom.sides?.addEventListener("change", normalizeSidesInput);
     dom.showIso?.addEventListener("change", () => {
       state.showIso = dom.showIso.checked;
       updateControls();
@@ -2712,12 +4796,13 @@
     dom.overlay.addEventListener("pointerup", handlePointerUp);
     dom.overlay.addEventListener("pointercancel", handlePointerCancel);
     dom.overlay.addEventListener("pointerleave", () => {
-      if (state.drawing) {
-        state.drawing.cursor = null;
+      if (state.interaction) return;
+      state.pointer = null;
+      if (state.draft) {
+        state.draft.cursor = null;
         requestRender();
-      } else if (!state.interaction) {
-        setHover(-1);
       }
+      updateCursor();
     });
     document.addEventListener("keydown", handleKeyDown);
     new MutationObserver(() => {
@@ -2738,9 +4823,11 @@
     if (!fieldCtx || !overlayCtx) return;
     readColors();
     resizeCanvases();
-    beginDrawing(null, false);
+    evaluateAllObjects();
+    chooseActiveRegionFallback();
     updatePlayLabel();
     wireEvents();
+    updateControls();
     requestRender();
     window.requestAnimationFrame(heatLoop);
     if (DEBUG) {
@@ -2752,24 +4839,32 @@
         get view() {
           return view;
         },
-        solve: () => solveFirstEigen(state.mesh, state.model),
+        get objects() {
+          return state.objects;
+        },
         get analysis() {
           return state.analysis;
         },
-        applyPolygon,
-        resetCurrentShape,
-        startDrawing,
-        finishDrawing,
-        cancelDrawing,
-        undoDrawingPoint,
-        addDrawingPoint: (x, y) => addDrawingPoint({ x, y }),
-        insertVertexAt,
-        removeVertexAt,
-        setVertexTool,
+        solve: () => solveFirstEigen(state.mesh, state.model),
+        project,
+        click: (x, y) => handleToolClick(x, y, { pointerType: "mouse" }),
+        clickWorld: (x, y) => {
+          const screen = project(x, y);
+          handleToolClick(screen.x, screen.y, { pointerType: "mouse" });
+        },
+        setTool,
+        undo: undoAction,
+        redo: redoAction,
+        finishPolygon: finishPolygonDraft,
+        cancelDraft,
+        findPointAt,
+        findLineTargetAt,
+        findAnyObjectAt,
+        buildMesh: () => buildMesh(),
         polygonIsValid,
         signedArea,
         radialCenter,
-        buildMesh: () => buildMesh(),
+        selectCircleCenter,
       };
     }
   }

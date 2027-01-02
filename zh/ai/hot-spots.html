@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>热斑实验室 · 周麟之</title>
-    <meta name="description" content="一个 AI 生成的小游戏：画出或捏出一个平面多边形，求解 Neumann 特征值与热方程，观察热斑、节线与临界点。">
+    <meta name="description" content="一个 AI 生成的几何作图实验室：用点、直线、多边形、圆、圆弧与扇形作图，求解 Neumann 特征值与热方程，观察热斑、节线与临界点。">
     <meta name="author" content="周麟之">
     <link rel="canonical" href="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
     <link rel="alternate" hreflang="en" href="https://linzhi-zhou.github.io/ai/hot-spots.html">
     <meta property="og:title" content="热斑实验室 · 周麟之">
-    <meta property="og:description" content="捏一个平面区域，解热方程，观察最热点与最冷点往哪里迁移。">
+    <meta property="og:description" content="用点、直线、多边形、圆、圆弧和扇形构造一个平面区域，解热方程，观察最热点与最冷点往哪里迁移。">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
     <meta property="og:locale" content="zh_CN">
@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../../hot-spots.css?v=20270102d">
+    <link rel="stylesheet" href="../../hot-spots.css?v=20270102f">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102e" defer></script>
+    <script src="../../hot-spots.js?v=20270102h" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -52,7 +52,7 @@
       <header class="lab-hero">
         <p class="lab-eyebrow">AI 生成小游戏</p>
         <h1 class="lab-title">热斑实验室</h1>
-        <p class="lab-lede">自己动手，一点一点画一个平面多边形，再求解它最慢的热模式。看看最热与最冷的点究竟留在边界上，还是躲进了内部。</p>
+        <p class="lab-lede">用点、直线、多边形、圆、圆弧和扇形构造一个平面区域，再求解它最慢的热模式。看看最热与最冷的点究竟留在边界上，还是躲进了内部。</p>
       </header>
 
       <section class="lab-card" aria-labelledby="lab-controls-title">
@@ -69,15 +69,15 @@
               id="lab-overlay"
               tabindex="0"
               role="img"
-              aria-label="可交互的多边形编辑器与温度场。点击放置多边形顶点；闭合后可拖动顶点改形。"
+              aria-label="可交互的几何作图工作区与温度场。可构造点、直线、多边形、圆、圆弧和扇形；拖动可移动的点改变当前闭合区域。"
             ></canvas>
             <div class="lab-equation" id="lab-equation" hidden>−Δu = λ₁u · ∂ₙu = 0</div>
-            <div class="lab-hint" id="lab-hint">多边形模式 · 点击画布添加顶点。</div>
+            <div class="lab-hint" id="lab-hint">依次点击各个顶点；点第一个顶点或按 Enter 闭合。</div>
           </div>
 
           <div class="lab-readout" aria-live="polite">
             <div class="lab-stat">
-              <span id="lab-stat-label">顶点</span>
+              <span id="lab-stat-label">对象</span>
               <strong id="lab-stat-value">0</strong>
             </div>
             <div class="lab-stat">
@@ -88,7 +88,7 @@
               <span>最冷点</span>
               <strong id="lab-min-status">—</strong>
             </div>
-            <p class="lab-verdict" id="lab-verdict">依次点击放置顶点；点第一个顶点或按 Enter 闭合。</p>
+            <p class="lab-verdict" id="lab-verdict">依次点击各个顶点；点第一个顶点或按 Enter 闭合。</p>
           </div>
 
           <div class="lab-understage">
@@ -112,67 +112,171 @@
 
           <section class="lab-group">
             <p class="lab-kicker">绘制工具</p>
-            <div class="lab-tool-group">
-              <p class="lab-tool-heading">基本工具</p>
-              <div class="lab-tool-grid" role="group" aria-label="基本工具">
-                <button class="lab-tool" id="lab-tool-move" type="button" aria-pressed="false" title="拖动多边形顶点" disabled>
-                  <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                    <path d="M8 4.5 22.5 14l-6.2 1.1 3.5 7.1-3 1.5-3.4-7.2L8 21.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                  </svg>
-                  <span>移动</span>
-                </button>
-                <button class="lab-tool" id="lab-draw-shape" type="button" aria-pressed="true" title="画一个新的多边形">
-                  <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                    <path d="M6.8 22.5 14.4 7l11.2 14.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                    <circle cx="6.8" cy="22.5" r="2.2" fill="currentColor"/>
-                    <circle cx="14.4" cy="7" r="2.2" fill="currentColor"/>
-                    <circle cx="25.6" cy="21.8" r="2.2" fill="currentColor"/>
-                  </svg>
-                  <span>多边形</span>
-                </button>
+            <div class="lab-tool-scroll" role="region" aria-label="绘制工具" tabindex="0">
+              <div class="lab-tool-group">
+                <p class="lab-tool-heading">基本工具</p>
+                <div class="lab-tool-grid" role="group" aria-label="基本工具">
+                  <button class="lab-tool" id="lab-tool-move" type="button" data-tool="move" aria-pressed="false" title="拖动点；在热流模式下点击场内可添加热源">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M8 4.5 22.5 14l-6.2 1.1 3.5 7.1-3 1.5-3.4-7.2L8 21.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                    </svg>
+                    <span>移动</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-point" type="button" data-tool="point" aria-pressed="false" title="添加一个点；点击对象可把点约束在该对象上">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <circle cx="12.5" cy="19.5" r="3.2" fill="currentColor"/>
+                      <path d="M23 8.5v10M18 13.5h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                    <span>加点</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-select" type="button" data-tool="select" aria-pressed="false" title="选取一个对象">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M4.5 5.5h17v17h-17z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.8 2.8"/>
+                      <path d="M14 11 28 16.6l-5.5 1.2 3.2 6.4-2.8 1.4-3.2-6.6-4 3.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                    <span>选取对象</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-delete" type="button" data-tool="delete" aria-pressed="false" title="点击一个对象，删除它以及依赖它的对象">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M9 10.5h14M12.8 10.5V7.5h6.4v3M10.8 10.5l1.2 14h8l1.2-14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M14 14.8v5.8M18 14.8v5.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    <span>删除</span>
+                  </button>
+                  <button class="lab-tool" id="lab-undo" type="button" title="撤销" disabled>
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M8 12h11.5a7 7 0 0 1 0 14H12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                      <path d="m12 7.5-5 4.5 5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>撤销</span>
+                  </button>
+                  <button class="lab-tool" id="lab-redo" type="button" title="恢复刚刚撤销的步骤" disabled>
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M24 12H12.5a7 7 0 0 0 0 14H20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                      <path d="m20 7.5 5 4.5-5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>恢复</span>
+                  </button>
+                </div>
+              </div>
+              <div class="lab-tool-group">
+                <p class="lab-tool-heading">作图</p>
+                <div class="lab-tool-grid" role="group" aria-label="作图工具">
+                  <button class="lab-tool" id="lab-tool-midpoint" type="button" data-tool="midpoint" aria-pressed="false" title="两点或线段的中点；圆、圆弧或扇形的圆心">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M4.5 23 27.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle cx="4.5" cy="23" r="2.2" fill="currentColor"/>
+                      <circle cx="27.5" cy="9" r="2.2" fill="currentColor"/>
+                      <circle cx="16" cy="16" r="3.7" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                      <circle cx="16" cy="16" r="1.4" fill="currentColor"/>
+                    </svg>
+                    <span>中点或圆心</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-perpendicular" type="button" data-tool="perpendicular" aria-pressed="false" title="过一点作给定直线或边的垂线">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M4 23h24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle cx="18" cy="9" r="2.3" fill="currentColor"/>
+                      <path d="M18 8.5V23M18 18.5h5V23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                    <span>垂线</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-parallel" type="button" data-tool="parallel" aria-pressed="false" title="过一点作给定直线或边的平行线">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M4 23 16 7M14 25 26 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle cx="16" cy="7" r="2.3" fill="currentColor"/>
+                    </svg>
+                    <span>平行线</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-perp-bisector" type="button" data-tool="perp-bisector" aria-pressed="false" title="两点或多边形边的垂直平分线">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M7 22 25 15M12.7 10 19.3 27" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle cx="7" cy="22" r="2" fill="currentColor"/>
+                      <circle cx="25" cy="15" r="2" fill="currentColor"/>
+                      <circle cx="16" cy="18.5" r="1.8" fill="currentColor"/>
+                    </svg>
+                    <span>垂直平分线</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-angle-bisector" type="button" data-tool="angle-bisector" aria-pressed="false" title="由三点或两条直线作角平分线">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M7 25V7M7 25h20M7 25l12.4-12.4M7 14a11 11 0 0 1 11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                      <circle cx="7" cy="25" r="2.1" fill="currentColor"/>
+                    </svg>
+                    <span>角平分线</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-tangents" type="button" data-tool="tangents" aria-pressed="false" title="过一点作圆、圆弧或扇形的切线">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <circle cx="14" cy="19" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                      <circle cx="27" cy="6.5" r="2.2" fill="currentColor"/>
+                      <path d="M27 6.5 20.6 21.6M27 6.5 11.3 12.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                    </svg>
+                    <span>切线</span>
+                  </button>
+                </div>
+              </div>
+              <div class="lab-tool-group">
+                <p class="lab-tool-heading">多边形</p>
+                <div class="lab-tool-grid" role="group" aria-label="多边形工具">
+                  <button class="lab-tool" id="lab-tool-polygon" type="button" data-tool="polygon" aria-pressed="true" title="逐点画多边形">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M6.8 22.5 14.4 7l11.2 14.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                      <circle cx="6.8" cy="22.5" r="2.2" fill="currentColor"/>
+                      <circle cx="14.4" cy="7" r="2.2" fill="currentColor"/>
+                      <circle cx="25.6" cy="21.8" r="2.2" fill="currentColor"/>
+                    </svg>
+                    <span>多边形</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-regular-polygon" type="button" data-tool="regular-polygon" aria-pressed="false" title="由两个相邻顶点画正多边形">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M16 6 5.54 10.47 9.54 25.9h12.92l4-15.43Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                      <circle cx="16" cy="6" r="1.9" fill="currentColor"/>
+                      <circle cx="5.54" cy="10.47" r="1.9" fill="currentColor"/>
+                      <circle cx="9.54" cy="25.9" r="1.9" fill="currentColor"/>
+                      <circle cx="22.46" cy="25.9" r="1.9" fill="currentColor"/>
+                      <circle cx="26.46" cy="10.47" r="1.9" fill="currentColor"/>
+                    </svg>
+                    <span>正多边形</span>
+                  </button>
+                </div>
+              </div>
+              <div class="lab-tool-group">
+                <p class="lab-tool-heading">圆</p>
+                <div class="lab-tool-grid" role="group" aria-label="圆的工具">
+                  <button class="lab-tool" id="lab-tool-circle" type="button" data-tool="circle" aria-pressed="false" title="由圆心和圆上一点画圆">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <circle cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                      <circle cx="16" cy="16" r="2.1" fill="currentColor"/>
+                      <circle cx="24.04" cy="9.25" r="2.1" fill="currentColor"/>
+                    </svg>
+                    <span>圆</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-arc" type="button" data-tool="arc" aria-pressed="false" title="由圆心、起点和终点方向画圆弧">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M3.5 21A12.5 12.5 0 0 1 28.5 21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle cx="16" cy="21" r="2" fill="currentColor"/>
+                      <circle cx="3.5" cy="21" r="2.1" fill="currentColor"/>
+                      <circle cx="28.5" cy="21" r="2.1" fill="currentColor"/>
+                    </svg>
+                    <span>圆弧</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-sector" type="button" data-tool="sector" aria-pressed="false" title="由圆心、起点和终点方向画扇形">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M12 25V9a16 16 0 0 1 16 16Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                      <circle cx="12" cy="25" r="2" fill="currentColor"/>
+                    </svg>
+                    <span>扇形</span>
+                  </button>
+                </div>
               </div>
             </div>
-            <div class="lab-tool-group">
-              <p class="lab-tool-heading">编辑</p>
-              <div class="lab-tool-grid" role="group" aria-label="编辑工具">
-                <button class="lab-tool" id="lab-insert-point" type="button" aria-pressed="false" title="拆开最近的边并插入新顶点" disabled>
-                  <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                    <path d="M4 18h24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                    <circle cx="16" cy="18" r="4.7" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                    <path d="M16 14.3v7.4M12.3 18h7.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                  </svg>
-                  <span>插入顶点</span>
-                </button>
-                <button class="lab-tool" id="lab-remove-point" type="button" aria-pressed="false" title="删除一个顶点" disabled>
-                  <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                    <path d="M4 18h24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                    <circle cx="16" cy="18" r="4.7" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                    <path d="m13.5 15.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                  </svg>
-                  <span>删除顶点</span>
-                </button>
-                <button class="lab-tool" id="lab-undo-point" type="button" title="绘制时撤销上一个顶点" disabled>
-                  <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                    <path d="M8 12h11.5a7 7 0 0 1 0 14H12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                    <path d="m12 7.5-5 4.5 5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                  <span>撤销一点</span>
-                </button>
-                <button class="lab-tool" id="lab-reset-shape" type="button" title="恢复到上一次完成的多边形" disabled>
-                  <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                    <path d="M25.4 12.7A9.4 9.4 0 1 0 25 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                    <path d="M20.3 10.1 25.5 12.7 24.3 7.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M12.3 17.2 16 11.9l4.1 5.1Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-                  </svg>
-                  <span>恢复</span>
-                </button>
-              </div>
+            <div class="lab-sides-row" id="lab-sides-row" hidden>
+              <label for="lab-sides">边数</label>
+              <input id="lab-sides" type="number" min="3" max="64" step="1" value="6" inputmode="numeric">
             </div>
             <div class="lab-button-row" id="lab-draw-tools" hidden>
               <button class="lab-btn" id="lab-finish-shape" type="button" disabled>完成</button>
               <button class="lab-btn" id="lab-cancel-shape" type="button" disabled>取消</button>
             </div>
-            <p class="lab-note lab-domain-note">这里只考虑多边形区域。在画布上依次点击放置顶点，再点第一个顶点闭合。移动工具可拖动顶点；插入顶点会拆开最近的边；删除顶点会删去一个顶点。多边形必须是简单多边形，暂不支持孔洞。</p>
+            <p class="lab-note lab-domain-note">用自由点、对象上的点、直线、多边形边、圆、圆弧和扇形来作图。任意简单闭合的多边形、圆或扇形都能作为热斑区域；曲线边界用数值网格逼近。新完成的闭合图形，或用“选取对象”单独选中的闭合图形，会成为当前区域；一次只求解一个简单区域。直线和圆弧是辅助作图元素。</p>
           </section>
 
           <section class="lab-group">
@@ -194,7 +298,7 @@
               <button class="lab-btn" id="lab-play" type="button">暂停</button>
               <button class="lab-btn" id="lab-restart" type="button">重置热流</button>
             </div>
-            <p class="lab-note">点击场内加热；按住 Shift 点击则降温。拖动顶点或改一改多边形，改变区域。</p>
+            <p class="lab-note">点击场内加热；按住 Shift 点击则降温。拖动点或编辑当前闭合区域，改变它的形状。</p>
           </section>
 
           <section class="lab-group">
@@ -217,7 +321,7 @@
           </article>
           <article>
             <h3>有限元草图</h3>
-            <p>手画的、或者用作光滑测试区域近似的简单平面多边形，用 <i>P</i><sub>1</sub> 三角有限元离散。这只是对 Rauch 热斑问题的一次数值探索，不是证明。</p>
+            <p>简单的闭合区域（多边形、圆或扇形）用 <i>P</i><sub>1</sub> 三角有限元离散，曲线边界由短线段近似。这只是对 Rauch 热斑问题的一次数值探索，不是证明。</p>
           </article>
         </div>
         <p class="lab-footnote">离散误差可以让极值移动一个网格单元。边界/内部的判断只是这个离散模型给出的线索，不是定理。</p>
