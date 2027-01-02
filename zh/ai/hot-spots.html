@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../../hot-spots.css?v=20270102k">
+    <link rel="stylesheet" href="../../hot-spots.css?v=20270102l">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102m" defer></script>
+    <script src="../../hot-spots.js?v=20270102n" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -65,9 +65,12 @@
 
           <div class="lab-context" id="lab-context">
             <div class="lab-hint" id="lab-hint">依次点击各个顶点；点第一个顶点或按 Enter 闭合。</div>
-            <div class="lab-sides-row" id="lab-sides-row" hidden>
-              <label for="lab-sides">边数</label>
-              <input id="lab-sides" type="number" min="3" max="64" step="1" value="6" inputmode="numeric">
+            <div class="lab-sides-row lab-regular-row" id="lab-sides-row" role="group" aria-label="正多边形参数" hidden>
+              <label for="lab-sides">n =</label>
+              <input id="lab-sides" type="number" min="3" max="64" step="1" value="6" inputmode="numeric" title="边数（3–64）">
+              <label for="lab-regular-radius">外接圆半径</label>
+              <input id="lab-regular-radius" type="number" min="0.1" max="5" step="0.1" value="1" inputmode="decimal" title="从中心到顶点的距离">
+              <button class="lab-btn lab-regular-generate" id="lab-regular-generate" type="button" title="在当前画布中心生成；之后可拖动">生成</button>
             </div>
             <div class="lab-sides-row" id="lab-angle-parts-row" hidden>
               <label for="lab-angle-parts">n 等份</label>
@@ -277,7 +280,7 @@
                     </svg>
                     <span>多边形</span>
                   </button>
-                  <button class="lab-tool" id="lab-tool-regular-polygon" type="button" data-tool="regular-polygon" aria-pressed="false" title="由两个相邻顶点画正多边形">
+                  <button class="lab-tool" id="lab-tool-regular-polygon" type="button" data-tool="regular-polygon" aria-pressed="false" title="由两个相邻顶点画正多边形，或按 n 和外接圆半径生成">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M16 6 5.54 10.47 9.54 25.9h12.92l4-15.43Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                       <circle cx="16" cy="6" r="1.9" fill="currentColor"/>

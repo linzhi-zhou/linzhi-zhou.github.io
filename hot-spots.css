@@ -801,6 +801,11 @@
   line-height: 1.3;
 }
 
+.lab-regular-row {
+  flex-wrap: wrap;
+  row-gap: 7px;
+}
+
 .lab-sides-row[hidden] {
   display: none;
 }
@@ -828,6 +833,13 @@
 .lab-sides-row input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.lab-regular-generate {
+  flex: 0 0 auto;
+  min-width: 58px;
+  height: 34px;
+  padding: 7px 14px;
 }
 
 .lab-sides-row + .lab-button-row {

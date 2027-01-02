@@ -28,6 +28,8 @@
     redo: $("lab-redo"),
     sidesRow: $("lab-sides-row"),
     sides: $("lab-sides"),
+    regularRadius: $("lab-regular-radius"),
+    regularGenerate: $("lab-regular-generate"),
     anglePartsRow: $("lab-angle-parts-row"),
     angleParts: $("lab-angle-parts"),
     centerView: $("lab-center-view"),
@@ -58,6 +60,8 @@
   const MAX_VERTICES = 64;
   const MAX_ANGLE_PARTS = 32;
   const MESH_TARGET_VERTICES = 560;
+  const MIN_REGULAR_RADIUS = 0.1;
+  const MAX_REGULAR_RADIUS = 5;
   // Freehand edges get a six-degree detent; construction tools keep their
   // exact reference snapping regardless of the hand-drawing toggle.
   const SNAP_ANGLE_SIN = Math.sin((6 * Math.PI) / 180);
@@ -133,7 +137,7 @@
           "angle-bisector": "三个点定角（中间是顶点），设置 n 等份；两条直线可作角平分线。",
           tangents: "点击一个点，以及一个圆、圆弧或扇形。",
           polygon: "依次点击各个顶点；点第一个顶点或按 Enter 闭合。",
-          "regular-polygon": "点击两个相邻顶点，完成正多边形。",
+          "regular-polygon": "点击两个相邻顶点；或填 n 与外接圆半径，在画布中心生成（可再拖动）。",
           circle: "点击圆心，再点击圆上一点。",
           arc: "点击圆心、起点，再点击终点方向。",
           sector: "点击圆心、起点，再点击终点方向。",
@@ -173,6 +177,7 @@
           needThreePoints: "需要三个点。",
           polygonNeedThree: "多边形至少需要三个点。",
           sidesInvalid: "请输入 3 到 64 之间的整数边数。",
+          regularRadiusInvalid: "请输入 0.1 到 5 之间的外接圆半径。",
           anglePartsInvalid: "请输入 2 到 32 之间的整数份数。",
           angleNeedPoints: "要分成三份或更多，请用三个点开始。",
           pointExists: "这里已经有一个点。",
@@ -224,7 +229,7 @@
           "angle-bisector": "Three points (middle is the vertex) divide the angle into Parts (n); two lines give the bisector.",
           tangents: "Click a point and a circle, arc or sector.",
           polygon: "Click points in order; click the first point or press Enter to close.",
-          "regular-polygon": "Click two adjacent vertices for a regular polygon.",
+          "regular-polygon": "Click two adjacent vertices, or enter n and a circumradius to Generate at the center (then drag it).",
           circle: "Click the center, then a point on the circle.",
           arc: "Click the center, a start point, then an end direction.",
           sector: "Click the center, a start point, then an end direction.",
@@ -265,6 +270,7 @@
           needThreePoints: "Three points are needed.",
           polygonNeedThree: "A polygon needs at least three points.",
           sidesInvalid: "Choose a whole number of sides from 3 to 64.",
+          regularRadiusInvalid: "Choose a circumradius from 0.1 to 5.",
           anglePartsInvalid: "Choose a whole number of parts from 2 to 32.",
           angleNeedPoints: "Use three points to divide an angle into more than two parts.",
           pointExists: "A point is already there.",
@@ -288,6 +294,7 @@
     draft: null,
     selection: null,
     regularSides: 6,
+    regularRadius: 1,
     angleParts: 2,
     snap: true,
     undoStack: [],
@@ -2190,6 +2197,9 @@
     if (dom.sides && document.activeElement !== dom.sides) {
       dom.sides.value = String(state.regularSides);
     }
+    if (dom.regularRadius && document.activeElement !== dom.regularRadius) {
+      dom.regularRadius.value = String(state.regularRadius);
+    }
     if (dom.anglePartsRow) dom.anglePartsRow.hidden = state.tool !== "angle-bisector";
     if (dom.angleParts && document.activeElement !== dom.angleParts) {
       dom.angleParts.value = String(state.angleParts);
@@ -3593,14 +3603,15 @@
         const turn = TAU / sides;
         const dx = cursor.x - a.x;
         const dy = cursor.y - a.y;
+        let x = cursor.x;
+        let y = cursor.y;
         for (let k = 2; k < sides; k += 1) {
-          const angle = k * turn;
+          const angle = (k - 1) * turn;
           const cos = Math.cos(angle);
           const sin = Math.sin(angle);
-          vertices.push({
-            x: a.x + dx * cos - dy * sin,
-            y: a.y + dx * sin + dy * cos,
-          });
+          x += dx * cos - dy * sin;
+          y += dx * sin + dy * cos;
+          vertices.push({ x, y });
         }
         ctx.beginPath();
         vertices.forEach((point, index) => {
@@ -4850,10 +4861,9 @@
     finishDraftChange();
   }
 
-  function commitRegularPolygon(draft) {
-    const sides = clamp(Math.round(state.regularSides), 3, MAX_VERTICES);
-    const pointIds = draft.points.map(createPointFromEntry);
+  function addRegularPolygon(entries, sides) {
     const before = sceneSnapshot();
+    const pointIds = entries.map(createPointFromEntry);
     const vertexIds = [];
     const [a, b] = pointIds;
     vertexIds.push(a, b);
@@ -4875,6 +4885,34 @@
       message: STR.message.polygonInvalid,
     });
     handleSequenceCommit(result, STR.message.polygonInvalid);
+  }
+
+  function commitRegularPolygon(draft) {
+    addRegularPolygon(draft.points, clamp(Math.round(state.regularSides), 3, MAX_VERTICES));
+  }
+
+  function generateRegularPolygon() {
+    if (state.tool !== "regular-polygon") return;
+    if (!normalizeSidesInput() || !normalizeRegularRadiusInput()) return;
+    const sides = clamp(Math.round(state.regularSides), 3, MAX_VERTICES);
+    const radius = clamp(Number(state.regularRadius) || 1, MIN_REGULAR_RADIUS, MAX_REGULAR_RADIUS);
+    const center = screenToWorld(view.w / 2, view.h / 2);
+    const turn = TAU / sides;
+    const start = sides % 2 === 0 ? Math.PI / 2 - turn / 2 : Math.PI / 2;
+    if (state.draft) cancelDraft();
+    addRegularPolygon(
+      [
+        {
+          x: center.x + radius * Math.cos(start),
+          y: center.y + radius * Math.sin(start),
+        },
+        {
+          x: center.x + radius * Math.cos(start + turn),
+          y: center.y + radius * Math.sin(start + turn),
+        },
+      ],
+      sides
+    );
   }
 
   function toolRegularPolygonAt(sx, sy, padding) {
@@ -5568,6 +5606,33 @@
       updateControls();
     }
     requestRender();
+    return !invalid;
+  }
+
+  function normalizeRegularRadiusInput() {
+    if (!dom.regularRadius) return false;
+    const raw = String(dom.regularRadius.value).trim();
+    const value = Number(raw);
+    let radius = state.regularRadius;
+    let invalid = false;
+    if (raw === "" || !Number.isFinite(value) || value <= 0) {
+      invalid = true;
+      radius = state.regularRadius;
+    } else if (value < MIN_REGULAR_RADIUS || value > MAX_REGULAR_RADIUS) {
+      invalid = true;
+      radius = clamp(value, MIN_REGULAR_RADIUS, MAX_REGULAR_RADIUS);
+    } else {
+      radius = value;
+    }
+    state.regularRadius = radius;
+    dom.regularRadius.value = String(radius);
+    if (invalid) {
+      showMessage(STR.message.regularRadiusInvalid);
+    } else {
+      clearMessage();
+      updateControls();
+    }
+    return !invalid;
   }
 
   function normalizeAnglePartsInput() {
@@ -5625,6 +5690,16 @@
       }
     });
     dom.sides?.addEventListener("change", normalizeSidesInput);
+    dom.regularRadius?.addEventListener("input", () => {
+      const value = Number(dom.regularRadius.value);
+      if (Number.isFinite(value) && value >= MIN_REGULAR_RADIUS && value <= MAX_REGULAR_RADIUS) {
+        state.regularRadius = value;
+        clearMessage();
+        updateControls();
+      }
+    });
+    dom.regularRadius?.addEventListener("change", normalizeRegularRadiusInput);
+    dom.regularGenerate?.addEventListener("click", generateRegularPolygon);
     dom.angleParts?.addEventListener("input", () => {
       const value = Number(dom.angleParts.value);
       if (Number.isInteger(value) && value >= 2 && value <= MAX_ANGLE_PARTS) {

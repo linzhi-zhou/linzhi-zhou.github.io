@@ -18,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../hot-spots.css?v=20270102k">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270102l">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102m" defer></script>
+    <script src="../hot-spots.js?v=20270102n" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -67,9 +67,12 @@
 
           <div class="lab-context" id="lab-context">
             <div class="lab-hint" id="lab-hint">Click points in order; click the first point or press Enter to close.</div>
-            <div class="lab-sides-row" id="lab-sides-row" hidden>
-              <label for="lab-sides">Sides</label>
-              <input id="lab-sides" type="number" min="3" max="64" step="1" value="6" inputmode="numeric">
+            <div class="lab-sides-row lab-regular-row" id="lab-sides-row" role="group" aria-label="Regular polygon parameters" hidden>
+              <label for="lab-sides">n =</label>
+              <input id="lab-sides" type="number" min="3" max="64" step="1" value="6" inputmode="numeric" title="Number of sides (3–64)">
+              <label for="lab-regular-radius">Circumradius</label>
+              <input id="lab-regular-radius" type="number" min="0.1" max="5" step="0.1" value="1" inputmode="decimal" title="Distance from the center to a vertex">
+              <button class="lab-btn lab-regular-generate" id="lab-regular-generate" type="button" title="Generate at the center of the current view; drag it afterward">Generate</button>
             </div>
             <div class="lab-sides-row" id="lab-angle-parts-row" hidden>
               <label for="lab-angle-parts">Parts (n)</label>
@@ -279,7 +282,7 @@
                     </svg>
                     <span>Polygon</span>
                   </button>
-                  <button class="lab-tool" id="lab-tool-regular-polygon" type="button" data-tool="regular-polygon" aria-pressed="false" title="Draw a regular polygon from two adjacent vertices">
+                  <button class="lab-tool" id="lab-tool-regular-polygon" type="button" data-tool="regular-polygon" aria-pressed="false" title="Draw a regular polygon from two adjacent vertices, or generate one from n and its circumradius">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M16 6 5.54 10.47 9.54 25.9h12.92l4-15.43Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                       <circle cx="16" cy="6" r="1.9" fill="currentColor"/>
