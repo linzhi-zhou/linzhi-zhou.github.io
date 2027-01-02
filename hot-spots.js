@@ -19,11 +19,15 @@
     functionWorkspace: $("lab-function-workspace"),
     functionForm: $("lab-function-form"),
     functionExpression: $("lab-function-expression"),
+    functionExpression2: $("lab-function-expression-2"),
     functionXMin: $("lab-function-xmin"),
     functionXMax: $("lab-function-xmax"),
     functionMessage: $("lab-function-message"),
     functionStage: $("lab-function-stage"),
     functionCanvas: $("lab-function-canvas"),
+    functionRegionTools: $("lab-function-regions"),
+    functionRegionSelect: $("lab-function-region-select"),
+    functionUse: $("lab-function-use"),
     functionExamples: Array.from(document.querySelectorAll("[data-function-example]")),
     readout: document.querySelector(".lab-readout"),
     statLabel: $("lab-stat-label"),
@@ -77,6 +81,8 @@
   const CONTOUR_EPS = 1e-9;
   const MIN_REGULAR_RADIUS = 0.1;
   const MAX_REGULAR_RADIUS = 5;
+  const FUNCTION_REGION_STEPS = 240;
+  const FUNCTION_ROOT_ITERATIONS = 64;
   // Freehand edges get a six-degree detent; construction tools keep their
   // exact reference snapping regardless of the hand-drawing toggle.
   const SNAP_ANGLE_SIN = Math.sin((6 * Math.PI) / 180);
@@ -142,6 +148,7 @@
         modeComing: "这个模式的工作区稍后再加入。",
         graph: {
           emptyExpression: "请输入 y = f(x) 的表达式。",
+          emptyExpressions: "请输入两条函数 y = f(x) 和 y = g(x) 的表达式。",
           badExpression: "这个表达式无法解析，请检查括号、运算符和函数名。",
           unknownSymbol: (name) => `不认识“${name}”。可用变量 x、常量 pi、e，以及 sin、cos 等函数。`,
           functionNeedsParens: "函数名后面需要括号，例如 sin(x)。",
@@ -149,9 +156,18 @@
           rangeX: "x 的区间里不能出现变量 x。",
           rangeInvalid: "x 的区间需要是两个有限数字，且下限小于上限。",
           noValues: "在这个区间里没有可绘制的实数值。",
-          placeholder: "输入函数后绘制平面图像。",
-          title: (expr) => `y = ${expr}`,
-          aria: (expr, min, max) => `函数 y = ${expr} 在 x 从 ${min} 到 ${max} 的图像`,
+          noClosed: "这两条曲线在这个区间内没有靠自身相交围出闭合区域。",
+          regionsFound: (count) =>
+            `两条曲线围出了 ${count} 个闭合区域。选择一个，可送入热点求解。`,
+          regionOption: (index, min, max) =>
+            `区域 ${index + 1} · x ∈ [${min}, ${max}]`,
+          useRegion: "送入热点模式",
+          regionUnavailable: "这个闭合区域太小，或形状无法用于热点求解。",
+          regionCommitFailed: "没能把闭合区域加入主画板。",
+          placeholder: "输入两条函数，绘制它们的图像和闭合区域。",
+          title: (first, second) => `y = ${first},  y = ${second}`,
+          aria: (first, second, min, max, count) =>
+            `函数 y = ${first} 与 y = ${second} 在 x 从 ${min} 到 ${max} 的图像；两条曲线围出 ${count} 个闭合区域`,
         },
         tool: {
           move: "拖点或整个图形，拖空白平移画板；拖动点时按吸附设置吸附到已有点、边或方向。热流模式下，点击场内添加热源。",
@@ -250,6 +266,7 @@
         modeComing: "This mode's workspace will be added later.",
         graph: {
           emptyExpression: "Enter an expression for y = f(x).",
+          emptyExpressions: "Enter two functions, y = f(x) and y = g(x).",
           badExpression: "That expression could not be parsed. Check the parentheses, operators and function names.",
           unknownSymbol: (name) => `Unknown symbol “${name}”. Use x, the constants pi and e, and functions such as sin and cos.`,
           functionNeedsParens: "A function name needs parentheses, as in sin(x).",
@@ -257,9 +274,18 @@
           rangeX: "An x bound cannot contain the variable x.",
           rangeInvalid: "The x bounds must be two finite numbers with the lower one smaller.",
           noValues: "There are no real values to plot on this interval.",
-          placeholder: "Enter a function to draw its planar graph.",
-          title: (expr) => `y = ${expr}`,
-          aria: (expr, min, max) => `Graph of y = ${expr} from x = ${min} to x = ${max}`,
+          noClosed: "These two curves do not form a closed region with each other inside this x interval.",
+          regionsFound: (count) =>
+            `${count} closed region${count === 1 ? "" : "s"} found. Choose one to use in the hot-spot solver.`,
+          regionOption: (index, min, max) =>
+            `Region ${index + 1} · x ∈ [${min}, ${max}]`,
+          useRegion: "Use in Hot spot mode",
+          regionUnavailable: "This closed region is too small or too irregular for the solver.",
+          regionCommitFailed: "The closed region could not be added to the drawing.",
+          placeholder: "Enter two functions to draw their graphs and closed regions.",
+          title: (first, second) => `y = ${first},  y = ${second}`,
+          aria: (first, second, min, max, count) =>
+            `Graphs of y = ${first} and y = ${second} from x = ${min} to x = ${max}, enclosing ${count} closed region${count === 1 ? "" : "s"}`,
         },
         tool: {
           move: "Drag a point or a whole shape, or drag empty space to pan; dragged points snap to existing points, edges, or directions when snapping is on. In heat mode, click the field to add a source.",
@@ -382,14 +408,20 @@
   const functionPlot = {
     expressionText: "sin(x)",
     displayExpression: "sin(x)",
-    xMinText: "-2*pi",
-    xMaxText: "2*pi",
-    xMin: -TAU,
-    xMax: TAU,
+    expression2Text: "cos(x)",
+    displayExpression2: "cos(x)",
+    xMinText: "-pi",
+    xMaxText: "pi",
+    xMin: -Math.PI,
+    xMax: Math.PI,
     yMin: -1.2,
     yMax: 1.2,
     samples: [],
+    samples2: [],
     evaluate: null,
+    evaluate2: null,
+    closedRegions: [],
+    selectedRegion: -1,
     valid: false,
     loaded: false,
     width: 0,
@@ -765,10 +797,526 @@
     return { min: lower, max: upper };
   }
 
+  function functionPairAt(evaluateFirst, evaluateSecond, x) {
+    try {
+      const first = evaluateFirst(x);
+      const second = evaluateSecond(x);
+      if (!Number.isFinite(first) || !Number.isFinite(second)) return null;
+      return { first, second, difference: first - second };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function functionRootTolerance(first, second, ySpan) {
+    return Math.max(
+      1e-12 * Math.max(1, ySpan),
+      Number.EPSILON * 256 * Math.max(1, Math.abs(first), Math.abs(second))
+    );
+  }
+
+  function bisectFunctionIntersection(
+    evaluateFirst,
+    evaluateSecond,
+    low,
+    high,
+    lowDifference,
+    ySpan
+  ) {
+    let a = low;
+    let b = high;
+    let fa = lowDifference;
+    for (let step = 0; step < FUNCTION_ROOT_ITERATIONS; step += 1) {
+      const middle = (a + b) / 2;
+      if (middle === a || middle === b) break;
+      const value = functionPairAt(evaluateFirst, evaluateSecond, middle);
+      if (!value) return null;
+      if (value.difference === 0) {
+        a = middle;
+        b = middle;
+        break;
+      }
+      if ((fa > 0) === (value.difference > 0)) {
+        a = middle;
+        fa = value.difference;
+      } else {
+        b = middle;
+      }
+    }
+    const root = (a + b) / 2;
+    const value = functionPairAt(evaluateFirst, evaluateSecond, root);
+    if (!value) return null;
+    if (
+      Math.abs(value.difference) >
+      functionRootTolerance(value.first, value.second, ySpan) * 16
+    ) {
+      return null;
+    }
+    return root;
+  }
+
+  function bisectFiniteFunctionBoundary(
+    evaluateFirst,
+    evaluateSecond,
+    finiteX,
+    undefinedX
+  ) {
+    let inside = finiteX;
+    let outside = undefinedX;
+    for (let step = 0; step < FUNCTION_ROOT_ITERATIONS; step += 1) {
+      const middle = (inside + outside) / 2;
+      if (middle === inside || middle === outside) break;
+      if (functionPairAt(evaluateFirst, evaluateSecond, middle)) {
+        inside = middle;
+      } else {
+        outside = middle;
+      }
+    }
+    return inside;
+  }
+
+  function minimizeFunctionDifference(
+    evaluateFirst,
+    evaluateSecond,
+    low,
+    high
+  ) {
+    const ratio = (Math.sqrt(5) - 1) / 2;
+    let a = low;
+    let b = high;
+    let c = b - ratio * (b - a);
+    let d = a + ratio * (b - a);
+    let valueC = functionPairAt(evaluateFirst, evaluateSecond, c);
+    let valueD = functionPairAt(evaluateFirst, evaluateSecond, d);
+    if (!valueC || !valueD) return null;
+    let differenceC = Math.abs(valueC.difference);
+    let differenceD = Math.abs(valueD.difference);
+    for (let step = 0; step < FUNCTION_ROOT_ITERATIONS; step += 1) {
+      if (differenceC < differenceD) {
+        b = d;
+        d = c;
+        valueD = valueC;
+        differenceD = differenceC;
+        c = b - ratio * (b - a);
+        valueC = functionPairAt(evaluateFirst, evaluateSecond, c);
+        if (!valueC) return null;
+        differenceC = Math.abs(valueC.difference);
+      } else {
+        a = c;
+        c = d;
+        valueC = valueD;
+        differenceC = differenceD;
+        d = a + ratio * (b - a);
+        valueD = functionPairAt(evaluateFirst, evaluateSecond, d);
+        if (!valueD) return null;
+        differenceD = Math.abs(valueD.difference);
+      }
+    }
+    const middle = (a + b) / 2;
+    const value = functionPairAt(evaluateFirst, evaluateSecond, middle);
+    if (!value) return null;
+    return { x: middle, value };
+  }
+
+  function pointSegmentDistanceSquared(point, a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    const px = point.x - a.x;
+    const py = point.y - a.y;
+    if (lengthSquared <= 1e-30) return px * px + py * py;
+    const t = clamp((px * dx + py * dy) / lengthSquared, 0, 1);
+    const ox = point.x - (a.x + dx * t);
+    const oy = point.y - (a.y + dy * t);
+    return ox * ox + oy * oy;
+  }
+
+  function simplifyFunctionCurve(points, tolerance) {
+    if (points.length <= 2) return points.slice();
+    const keep = new Uint8Array(points.length);
+    keep[0] = 1;
+    keep[points.length - 1] = 1;
+    const limit = tolerance * tolerance;
+    const stack = [[0, points.length - 1]];
+    while (stack.length) {
+      const [start, end] = stack.pop();
+      if (end - start <= 1) continue;
+      let farthest = -1;
+      let farthestIndex = -1;
+      for (let index = start + 1; index < end; index += 1) {
+        const distance = pointSegmentDistanceSquared(
+          points[index],
+          points[start],
+          points[end]
+        );
+        if (distance > farthest) {
+          farthest = distance;
+          farthestIndex = index;
+        }
+      }
+      if (farthest > limit) {
+        keep[farthestIndex] = 1;
+        stack.push([start, farthestIndex], [farthestIndex, end]);
+      }
+    }
+    return points.filter((_, index) => keep[index]);
+  }
+
+  function functionRegionPolygon(region) {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const point of region.topPoints.concat(region.bottomPoints)) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+    const diagonal = Math.hypot(maxX - minX, maxY - minY);
+    if (!(diagonal > 0)) return null;
+    let tolerance = Math.max(diagonal / 4096, 1e-12);
+    let fallback = null;
+    for (let attempt = 0; attempt < 48; attempt += 1) {
+      const top = simplifyFunctionCurve(region.topPoints, tolerance);
+      const bottom = simplifyFunctionCurve(region.bottomPoints, tolerance);
+      if (top.length + bottom.length - 2 <= MAX_VERTICES) {
+        const candidate = top.slice();
+        for (let index = bottom.length - 2; index >= 1; index -= 1) {
+          candidate.push(bottom[index]);
+        }
+        if (candidate.length >= 3) {
+          const result = {
+            points: candidate.map((point) => ({ x: point.x, y: point.y })),
+            area: Math.abs(signedArea(candidate)),
+            solverValid: polygonIsValid(candidate),
+          };
+          if (result.solverValid) return result;
+          if (!fallback) fallback = result;
+        }
+      }
+      tolerance *= 1.6;
+    }
+    return fallback;
+  }
+
+  function buildClosedFunctionRegion(
+    startX,
+    endX,
+    evaluateFirst,
+    evaluateSecond,
+    ySpan,
+    continuityLimit
+  ) {
+    const middle = (startX + endX) / 2;
+    const middleValue = functionPairAt(evaluateFirst, evaluateSecond, middle);
+    if (!middleValue) return null;
+    if (
+      Math.abs(middleValue.difference) <=
+      functionRootTolerance(middleValue.first, middleValue.second, ySpan)
+    ) {
+      return null;
+    }
+    const firstIsTop = middleValue.difference > 0;
+    const topPoints = [];
+    const bottomPoints = [];
+    let previous = null;
+    for (let index = 0; index <= FUNCTION_REGION_STEPS; index += 1) {
+      const t = index / FUNCTION_REGION_STEPS;
+      const x = startX + (endX - startX) * t;
+      const value = functionPairAt(evaluateFirst, evaluateSecond, x);
+      if (!value) return null;
+      if (
+        previous &&
+        (Math.abs(value.first - previous.first) > continuityLimit ||
+          Math.abs(value.second - previous.second) > continuityLimit)
+      ) {
+        return null;
+      }
+      if (index > 0 && index < FUNCTION_REGION_STEPS) {
+        if ((value.difference > 0) !== firstIsTop) return null;
+        if (
+          Math.abs(value.difference) <=
+          functionRootTolerance(value.first, value.second, ySpan)
+        ) {
+          return null;
+        }
+      }
+      let top;
+      let bottom;
+      if (index === 0 || index === FUNCTION_REGION_STEPS) {
+        const shared = (value.first + value.second) / 2;
+        top = shared;
+        bottom = shared;
+      } else if (firstIsTop) {
+        top = value.first;
+        bottom = value.second;
+      } else {
+        top = value.second;
+        bottom = value.first;
+      }
+      topPoints.push({ x, y: top });
+      bottomPoints.push({ x, y: bottom });
+      previous = value;
+    }
+    return {
+      xMin: startX,
+      xMax: endX,
+      topPoints,
+      bottomPoints,
+      firstIsTop,
+    };
+  }
+
+  function findClosedFunctionRegions(
+    evaluateFirst,
+    evaluateSecond,
+    samplesFirst,
+    samplesSecond,
+    xMin,
+    xMax,
+    yMin,
+    yMax
+  ) {
+    const count = Math.min(samplesFirst.length, samplesSecond.length);
+    if (count < 2) return [];
+    const xSpan = xMax - xMin;
+    const ySpan = yMax - yMin;
+    const continuityLimit =
+      Math.max(Math.abs(yMin), Math.abs(yMax), ySpan) * 6 + 1e-9;
+    const boundaryTolerance =
+      Math.sqrt(Number.EPSILON) * 32 * Math.max(1, ySpan);
+    const mergeTolerance = Math.max(1e-10, xSpan * 1e-9);
+    const roots = [];
+    const addRoot = (x) => {
+      if (!Number.isFinite(x)) return;
+      if (x < xMin - mergeTolerance || x > xMax + mergeTolerance) return;
+      const clamped = clamp(x, xMin, xMax);
+      const last = roots[roots.length - 1];
+      if (last !== undefined && Math.abs(clamped - last) <= mergeTolerance) {
+        return;
+      }
+      roots.push(clamped);
+    };
+
+    for (let index = 0; index < count; index += 1) {
+      const first = samplesFirst[index];
+      const second = samplesSecond[index];
+      if (!Number.isFinite(first.y) || !Number.isFinite(second.y)) continue;
+      const difference = first.y - second.y;
+      const tolerance = functionRootTolerance(first.y, second.y, ySpan);
+      if (Math.abs(difference) <= tolerance) addRoot(first.x);
+      if (index === count - 1) continue;
+      const nextFirst = samplesFirst[index + 1];
+      const nextSecond = samplesSecond[index + 1];
+      if (!Number.isFinite(nextFirst.y) || !Number.isFinite(nextSecond.y)) {
+        continue;
+      }
+      if (
+        Math.abs(nextFirst.y - first.y) > continuityLimit ||
+        Math.abs(nextSecond.y - second.y) > continuityLimit
+      ) {
+        continue;
+      }
+      const nextDifference = nextFirst.y - nextSecond.y;
+      const nextTolerance = functionRootTolerance(
+        nextFirst.y,
+        nextSecond.y,
+        ySpan
+      );
+      if (
+        Math.abs(difference) <= tolerance ||
+        Math.abs(nextDifference) <= nextTolerance ||
+        (difference > 0) === (nextDifference > 0)
+      ) {
+        continue;
+      }
+      const root = bisectFunctionIntersection(
+        evaluateFirst,
+        evaluateSecond,
+        first.x,
+        nextFirst.x,
+        difference,
+        ySpan
+      );
+      if (root !== null) addRoot(root);
+    }
+
+    const sharedFinite = samplesFirst.map((sample, index) => {
+      const second = samplesSecond[index];
+      return Number.isFinite(sample.y) && Number.isFinite(second.y);
+    });
+    const addBoundaryRoot = (x) => {
+      const value = functionPairAt(evaluateFirst, evaluateSecond, x);
+      if (!value) return;
+      if (
+        Math.max(Math.abs(value.first), Math.abs(value.second)) >
+        continuityLimit
+      ) {
+        return;
+      }
+      if (Math.abs(value.difference) > boundaryTolerance) return;
+      addRoot(x);
+    };
+    for (let index = 0; index < count; ) {
+      if (!sharedFinite[index]) {
+        index += 1;
+        continue;
+      }
+      let end = index;
+      while (end + 1 < count && sharedFinite[end + 1]) end += 1;
+      if (index > 0) {
+        addBoundaryRoot(
+          bisectFiniteFunctionBoundary(
+            evaluateFirst,
+            evaluateSecond,
+            samplesFirst[index].x,
+            samplesFirst[index - 1].x
+          )
+        );
+      }
+      if (end < count - 1) {
+        addBoundaryRoot(
+          bisectFiniteFunctionBoundary(
+            evaluateFirst,
+            evaluateSecond,
+            samplesFirst[end].x,
+            samplesFirst[end + 1].x
+          )
+        );
+      }
+      index = end + 1;
+    }
+
+    for (let index = 1; index < count - 1; index += 1) {
+      const previous = samplesFirst[index - 1];
+      const current = samplesFirst[index];
+      const next = samplesFirst[index + 1];
+      const previousSecond = samplesSecond[index - 1];
+      const currentSecond = samplesSecond[index];
+      const nextSecond = samplesSecond[index + 1];
+      if (
+        !Number.isFinite(previous.y) ||
+        !Number.isFinite(current.y) ||
+        !Number.isFinite(next.y) ||
+        !Number.isFinite(previousSecond.y) ||
+        !Number.isFinite(currentSecond.y) ||
+        !Number.isFinite(nextSecond.y)
+      ) {
+        continue;
+      }
+      const previousDifference = previous.y - previousSecond.y;
+      const currentDifference = current.y - currentSecond.y;
+      const nextDifference = next.y - nextSecond.y;
+      const previousTolerance = functionRootTolerance(
+        previous.y,
+        previousSecond.y,
+        ySpan
+      );
+      const currentTolerance = functionRootTolerance(
+        current.y,
+        currentSecond.y,
+        ySpan
+      );
+      const nextTolerance = functionRootTolerance(
+        next.y,
+        nextSecond.y,
+        ySpan
+      );
+      if (
+        !(
+          (previousDifference > 0 && currentDifference > 0) ||
+          (previousDifference < 0 && currentDifference < 0)
+        ) ||
+        !(
+          (currentDifference > 0 && nextDifference > 0) ||
+          (currentDifference < 0 && nextDifference < 0)
+        )
+      ) {
+        continue;
+      }
+      if (
+        Math.abs(currentDifference) <= currentTolerance ||
+        Math.abs(previousDifference) <= previousTolerance ||
+        Math.abs(nextDifference) <= nextTolerance
+      ) {
+        continue;
+      }
+      if (
+        Math.abs(currentDifference) > Math.abs(previousDifference) ||
+        Math.abs(currentDifference) > Math.abs(nextDifference)
+      ) {
+        continue;
+      }
+      if (
+        Math.abs(currentDifference) >= Math.abs(previousDifference) &&
+        Math.abs(currentDifference) >= Math.abs(nextDifference)
+      ) {
+        // A flat plateau has no isolated minimum to refine.
+        continue;
+      }
+      const minimum = minimizeFunctionDifference(
+        evaluateFirst,
+        evaluateSecond,
+        previous.x,
+        next.x
+      );
+      if (!minimum) continue;
+      const value = minimum.value;
+      if (
+        Math.abs(value.difference) >
+        functionRootTolerance(value.first, value.second, ySpan) * 16
+      ) {
+        continue;
+      }
+      addRoot(minimum.x);
+    }
+
+    roots.sort((a, b) => a - b);
+    const uniqueRoots = [];
+    for (const root of roots) {
+      const last = uniqueRoots[uniqueRoots.length - 1];
+      if (last === undefined || Math.abs(root - last) > mergeTolerance) {
+        uniqueRoots.push(root);
+      }
+    }
+
+    const regions = [];
+    for (let index = 0; index < uniqueRoots.length - 1; index += 1) {
+      const startX = uniqueRoots[index];
+      const endX = uniqueRoots[index + 1];
+      if (!(endX - startX > mergeTolerance)) continue;
+      const region = buildClosedFunctionRegion(
+        startX,
+        endX,
+        evaluateFirst,
+        evaluateSecond,
+        ySpan,
+        continuityLimit
+      );
+      if (!region) continue;
+      const polygon = functionRegionPolygon(region);
+      if (!polygon) continue;
+      region.polygon = polygon.points;
+      region.area = polygon.area;
+      region.solverValid = polygon.solverValid;
+      regions.push(region);
+    }
+    return regions;
+  }
+
+  function hasFiniteFunctionValues(samples) {
+    for (const sample of samples) {
+      if (Number.isFinite(sample.y)) return true;
+    }
+    return false;
+  }
+
   let nextObjectId = 1;
   let byId = new Map();
 
   let view = { w: 0, h: 0, cx: 0, cy: 0, scale: 1, panX: 0, panY: 0 };
+  let viewFit = null;
   let fieldQx = 1;
   let fieldQy = 1;
   let fieldW = 0;
@@ -3216,17 +3764,42 @@
     if (!w || !h) return;
     const padX = Math.max(34, Math.min(66, w * 0.11));
     const padY = Math.max(36, Math.min(62, h * 0.12));
-    const scale = Math.min((w - 2 * padX) / 2.9, (h - 2 * padY) / 2.55);
     const panX = Number.isFinite(view.panX) ? view.panX : 0;
     const panY = Number.isFinite(view.panY) ? view.panY : 0;
+    let scale;
+    let fitCenterX = 0;
+    let fitCenterY = 0;
+    if (
+      viewFit &&
+      Number.isFinite(viewFit.minX) &&
+      Number.isFinite(viewFit.maxX) &&
+      Number.isFinite(viewFit.minY) &&
+      Number.isFinite(viewFit.maxY) &&
+      viewFit.maxX > viewFit.minX &&
+      viewFit.maxY > viewFit.minY
+    ) {
+      const spanX = viewFit.maxX - viewFit.minX;
+      const spanY = viewFit.maxY - viewFit.minY;
+      scale = Math.min((w - 2 * padX) / spanX, (h - 2 * padY) / spanY);
+      scale = Math.max(1e-6, scale);
+      fitCenterX = (viewFit.minX + viewFit.maxX) / 2;
+      fitCenterY = (viewFit.minY + viewFit.maxY) / 2;
+    } else {
+      scale = Math.max(
+        20,
+        Math.min((w - 2 * padX) / 2.9, (h - 2 * padY) / 2.55)
+      );
+    }
     view = {
       w,
       h,
-      cx: w / 2 + panX,
-      cy: h / 2 + panY,
-      scale: Math.max(20, scale),
+      cx: w / 2 - fitCenterX * scale + panX,
+      cy: h / 2 + fitCenterY * scale + panY,
+      scale,
       panX,
       panY,
+      fitCenterX,
+      fitCenterY,
     };
     syncStageGrid();
   }
@@ -3238,8 +3811,10 @@
 
   function applyViewPan() {
     if (!view.w || !view.h) return;
-    view.cx = view.w / 2 + view.panX;
-    view.cy = view.h / 2 + view.panY;
+    const centerX = Number.isFinite(view.fitCenterX) ? view.fitCenterX : 0;
+    const centerY = Number.isFinite(view.fitCenterY) ? view.fitCenterY : 0;
+    view.cx = view.w / 2 - centerX * view.scale + view.panX;
+    view.cy = view.h / 2 + centerY * view.scale + view.panY;
     rasterDirty = true;
     syncStageGrid();
     requestRender();
@@ -3289,14 +3864,18 @@
 
   function centerDrawnObjects() {
     const bounds = sceneBounds();
+    const centerX = Number.isFinite(view.fitCenterX) ? view.fitCenterX : 0;
+    const centerY = Number.isFinite(view.fitCenterY) ? view.fitCenterY : 0;
     if (!bounds) {
       view.panX = 0;
       view.panY = 0;
       applyViewPan();
       return;
     }
-    view.panX = -((bounds.minX + bounds.maxX) / 2) * view.scale;
-    view.panY = ((bounds.minY + bounds.maxY) / 2) * view.scale;
+    view.panX =
+      (centerX - (bounds.minX + bounds.maxX) / 2) * view.scale;
+    view.panY =
+      ((bounds.minY + bounds.maxY) / 2 - centerY) * view.scale;
     applyViewPan();
   }
 
@@ -3369,14 +3948,115 @@
     else delete dom.functionMessage.dataset.state;
   }
 
+  function updateFunctionRegionControls() {
+    if (
+      !dom.functionRegionTools ||
+      !dom.functionRegionSelect ||
+      !dom.functionUse
+    ) {
+      return;
+    }
+    const regions = functionPlot.closedRegions;
+    dom.functionRegionSelect.replaceChildren();
+    if (!regions.length) {
+      dom.functionRegionTools.hidden = true;
+      dom.functionUse.disabled = true;
+      dom.functionUse.removeAttribute("title");
+      return;
+    }
+    regions.forEach((region, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = STR.graph.regionOption(
+        index,
+        formatFunctionNumber(region.xMin),
+        formatFunctionNumber(region.xMax)
+      );
+      dom.functionRegionSelect.append(option);
+    });
+    const selected = clamp(functionPlot.selectedRegion, 0, regions.length - 1);
+    functionPlot.selectedRegion = selected;
+    dom.functionRegionSelect.value = String(selected);
+    const region = regions[selected];
+    dom.functionRegionTools.hidden = false;
+    dom.functionUse.disabled = !region || !region.solverValid;
+    dom.functionUse.textContent = STR.graph.useRegion;
+    if (dom.functionUse.disabled) {
+      dom.functionUse.title = STR.graph.regionUnavailable;
+    } else {
+      dom.functionUse.removeAttribute("title");
+    }
+  }
+
+  function polygonBoundsFromPoints(points) {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const point of points) {
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+    if (
+      !Number.isFinite(minX) ||
+      !Number.isFinite(maxX) ||
+      !Number.isFinite(minY) ||
+      !Number.isFinite(maxY)
+    ) {
+      return null;
+    }
+    return { minX, maxX, minY, maxY };
+  }
+
+  function useFunctionRegion() {
+    const regions = functionPlot.closedRegions;
+    const region = regions[functionPlot.selectedRegion];
+    if (
+      !region ||
+      !Array.isArray(region.polygon) ||
+      !polygonIsValid(region.polygon)
+    ) {
+      setFunctionMessage(STR.graph.regionUnavailable, "error");
+      return false;
+    }
+    const before = sceneSnapshot();
+    const pointIds = region.polygon.map((point) =>
+      createPointFromEntry({ x: point.x, y: point.y })
+    );
+    const polygon = addObject({ type: "polygon", points: pointIds });
+    const committed = commitNewObjects(
+      before,
+      pointIds.concat(polygon.id),
+      {
+        activeId: polygon.id,
+        toolAfter: "move",
+        message: STR.graph.regionCommitFailed,
+      }
+    );
+    if (!committed) return false;
+    const bounds = polygonBoundsFromPoints(region.polygon);
+    if (bounds) {
+      viewFit = bounds;
+      view.panX = 0;
+      view.panY = 0;
+    }
+    setMode("drawing");
+    setFieldMode("eigen");
+    return true;
+  }
+
   function updateFunctionAriaLabel() {
     if (!dom.functionCanvas || !functionPlot.valid) return;
     dom.functionCanvas.setAttribute(
       "aria-label",
       STR.graph.aria(
         functionPlot.displayExpression,
+        functionPlot.displayExpression2,
         formatFunctionNumber(functionPlot.xMin),
-        formatFunctionNumber(functionPlot.xMax)
+        formatFunctionNumber(functionPlot.xMax),
+        functionPlot.closedRegions.length
       )
     );
   }
@@ -3456,7 +4136,11 @@
     ctx.fillStyle = rgba(colors.background, 1);
     ctx.fillRect(0, 0, width, height);
 
-    if (!functionPlot.valid || !functionPlot.samples.length) {
+    if (
+      !functionPlot.valid ||
+      !functionPlot.samples.length ||
+      !functionPlot.samples2.length
+    ) {
       ctx.fillStyle = rgba(colors.text, 0.55);
       ctx.font = '13px Lato, "Noto Sans SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign = "center";
@@ -3471,7 +4155,11 @@
       yMin,
       yMax,
       samples,
+      samples2,
     } = functionPlot;
+    const curveColors = [colors.accent, colors.cold];
+    const selectedRegion =
+      functionPlot.closedRegions[functionPlot.selectedRegion] || null;
     const toX = (value) => plot.x + ((value - xMin) / (xMax - xMin)) * plot.w;
     const toY = (value) => plot.y + ((yMax - value) / (yMax - yMin)) * plot.h;
     const xTicks = functionTicks(
@@ -3496,7 +4184,10 @@
     ctx.fillStyle = rgba(colors.text, 0.82);
     const title = fitCanvasText(
       ctx,
-      STR.graph.title(functionPlot.displayExpression),
+      STR.graph.title(
+        functionPlot.displayExpression,
+        functionPlot.displayExpression2
+      ),
       plot.w - 12
     );
     ctx.fillText(title, plot.x + 9, titleY);
@@ -3520,6 +4211,27 @@
     }
     ctx.stroke();
 
+    for (const region of functionPlot.closedRegions) {
+      ctx.beginPath();
+      for (let index = 0; index < region.topPoints.length; index += 1) {
+        const point = region.topPoints[index];
+        const screenX = toX(point.x);
+        const screenY = toY(point.y);
+        if (index === 0) ctx.moveTo(screenX, screenY);
+        else ctx.lineTo(screenX, screenY);
+      }
+      for (let index = region.bottomPoints.length - 2; index >= 1; index -= 1) {
+        const point = region.bottomPoints[index];
+        ctx.lineTo(toX(point.x), toY(point.y));
+      }
+      ctx.closePath();
+      ctx.fillStyle = rgba(
+        colors.accent,
+        region === selectedRegion ? 0.2 : 0.1
+      );
+      ctx.fill();
+    }
+
     const xAxisY = yMin <= 0 && yMax >= 0 ? toY(0) : null;
     const yAxisX = xMin <= 0 && xMax >= 0 ? toX(0) : null;
     ctx.strokeStyle = rgba(colors.text, 0.38);
@@ -3538,34 +4250,63 @@
     const ySpan = yMax - yMin;
     const continuityLimit =
       Math.max(Math.abs(yMin), Math.abs(yMax), ySpan) * 6 + 1e-9;
-    ctx.strokeStyle = rgba(colors.accent, 0.96);
-    ctx.lineWidth = compact ? 2 : 2.2;
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    let open = false;
-    let previous = null;
-    for (const sample of samples) {
-      if (!Number.isFinite(sample.y) || Math.abs(sample.y) > continuityLimit) {
-        open = false;
-        previous = null;
-        continue;
+    const curves = [samples, samples2];
+    for (let curveIndex = 0; curveIndex < curves.length; curveIndex += 1) {
+      ctx.strokeStyle = rgba(curveColors[curveIndex], 0.96);
+      ctx.lineWidth = compact ? 2 : 2.2;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      let open = false;
+      let previous = null;
+      for (const sample of curves[curveIndex]) {
+        if (
+          !Number.isFinite(sample.y) ||
+          Math.abs(sample.y) > continuityLimit
+        ) {
+          open = false;
+          previous = null;
+          continue;
+        }
+        const screenX = toX(sample.x);
+        const screenY = toY(sample.y);
+        if (
+          !open ||
+          (previous && Math.abs(sample.y - previous.y) > ySpan * 6)
+        ) {
+          ctx.moveTo(screenX, screenY);
+          open = true;
+        } else {
+          ctx.lineTo(screenX, screenY);
+        }
+        previous = sample;
       }
-      const screenX = toX(sample.x);
-      const screenY = toY(sample.y);
-      if (
-        !open ||
-        (previous && Math.abs(sample.y - previous.y) > ySpan * 6)
-      ) {
-        ctx.moveTo(screenX, screenY);
-        open = true;
-      } else {
-        ctx.lineTo(screenX, screenY);
-      }
-      previous = sample;
+      ctx.stroke();
     }
-    ctx.stroke();
     ctx.restore();
+
+    if (functionPlot.closedRegions.length) {
+      const seen = new Set();
+      ctx.save();
+      for (const region of functionPlot.closedRegions) {
+        for (const point of [
+          region.topPoints[0],
+          region.topPoints[region.topPoints.length - 1],
+        ]) {
+          const key = `${point.x.toFixed(9)}:${point.y.toFixed(9)}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          ctx.beginPath();
+          ctx.arc(toX(point.x), toY(point.y), 3, 0, TAU);
+          ctx.fillStyle = rgba(colors.background, 1);
+          ctx.fill();
+          ctx.strokeStyle = rgba(colors.text, 0.7);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
 
     ctx.strokeStyle = rgba(colors.text, 0.18);
     ctx.lineWidth = 1;
@@ -3615,16 +4356,24 @@
   function submitFunctionPlot() {
     if (
       !dom.functionExpression ||
+      !dom.functionExpression2 ||
       !dom.functionXMin ||
       !dom.functionXMax
     ) {
       return false;
     }
     const expressionInput = dom.functionExpression.value.trim();
+    const expression2Input = dom.functionExpression2.value.trim();
     const minInput = dom.functionXMin.value.trim();
     const maxInput = dom.functionXMax.value.trim();
     try {
+      if (!expressionInput || !expression2Input) {
+        throw new Error(STR.graph.emptyExpressions);
+      }
       const compiled = compileFunctionExpression(expressionInput, {
+        allowX: true,
+      });
+      const compiledSecond = compileFunctionExpression(expression2Input, {
         allowX: true,
       });
       const minCompiled = compileFunctionExpression(minInput, {
@@ -3649,10 +4398,34 @@
         1800
       );
       const samples = sampleFunctionValues(compiled.evaluate, xMin, xMax, count);
-      const range = chooseFunctionYRange(samples);
+      const samplesSecond = sampleFunctionValues(
+        compiledSecond.evaluate,
+        xMin,
+        xMax,
+        count
+      );
+      if (
+        !hasFiniteFunctionValues(samples) ||
+        !hasFiniteFunctionValues(samplesSecond)
+      ) {
+        throw new Error(STR.graph.noValues);
+      }
+      const range = chooseFunctionYRange(samples.concat(samplesSecond));
       if (!range) throw new Error(STR.graph.noValues);
+      const regions = findClosedFunctionRegions(
+        compiled.evaluate,
+        compiledSecond.evaluate,
+        samples,
+        samplesSecond,
+        xMin,
+        xMax,
+        range.min,
+        range.max
+      );
       functionPlot.expressionText = expressionInput;
       functionPlot.displayExpression = compiled.display;
+      functionPlot.expression2Text = expression2Input;
+      functionPlot.displayExpression2 = compiledSecond.display;
       functionPlot.xMinText = minInput;
       functionPlot.xMaxText = maxInput;
       functionPlot.xMin = xMin;
@@ -3660,10 +4433,40 @@
       functionPlot.yMin = range.min;
       functionPlot.yMax = range.max;
       functionPlot.samples = samples;
+      functionPlot.samples2 = samplesSecond;
       functionPlot.evaluate = compiled.evaluate;
+      functionPlot.evaluate2 = compiledSecond.evaluate;
+      functionPlot.closedRegions = regions;
+      functionPlot.selectedRegion = -1;
+      let bestValidArea = -1;
+      let bestAnyArea = -1;
+      for (let index = 0; index < regions.length; index += 1) {
+        const area = regions[index].area;
+        if (area > bestAnyArea) bestAnyArea = area;
+        if (
+          regions[index].solverValid &&
+          area > bestValidArea
+        ) {
+          bestValidArea = area;
+          functionPlot.selectedRegion = index;
+        }
+      }
+      if (functionPlot.selectedRegion < 0 && regions.length) {
+        for (let index = 0; index < regions.length; index += 1) {
+          if (regions[index].area === bestAnyArea) {
+            functionPlot.selectedRegion = index;
+            break;
+          }
+        }
+      }
       functionPlot.valid = true;
       functionPlot.loaded = true;
-      setFunctionMessage("");
+      setFunctionMessage(
+        regions.length
+          ? STR.graph.regionsFound(regions.length)
+          : STR.graph.noClosed
+      );
+      updateFunctionRegionControls();
       updateFunctionAriaLabel();
       drawFunctionGraph();
       return true;
@@ -7108,6 +7911,10 @@
         if (dom.functionExpression) {
           dom.functionExpression.value = button.dataset.functionExample;
         }
+        if (dom.functionExpression2) {
+          dom.functionExpression2.value =
+            button.dataset.functionExample2 || "0";
+        }
         if (dom.functionXMin) dom.functionXMin.value = button.dataset.xmin;
         if (dom.functionXMax) dom.functionXMax.value = button.dataset.xmax;
         submitFunctionPlot();
@@ -7115,6 +7922,7 @@
     }
     for (const input of [
       dom.functionExpression,
+      dom.functionExpression2,
       dom.functionXMin,
       dom.functionXMax,
     ]) {
@@ -7122,13 +7930,26 @@
         if (dom.functionMessage?.textContent) setFunctionMessage("");
       });
     }
+    dom.functionRegionSelect?.addEventListener("change", () => {
+      const index = Number(dom.functionRegionSelect.value);
+      if (!Number.isInteger(index) || !functionPlot.closedRegions[index]) return;
+      functionPlot.selectedRegion = index;
+      updateFunctionRegionControls();
+      drawFunctionGraph();
+    });
+    dom.functionUse?.addEventListener("click", () => {
+      useFunctionRegion();
+    });
     dom.undo?.addEventListener("click", undoAction);
     dom.redo?.addEventListener("click", redoAction);
     dom.centerView?.addEventListener("click", centerDrawnObjects);
     dom.resetView?.addEventListener("click", () => {
+      viewFit = null;
       view.panX = 0;
       view.panY = 0;
-      applyViewPan();
+      computeView();
+      rasterDirty = true;
+      requestRender();
     });
     dom.finishShape?.addEventListener("click", finishPolygonDraft);
     dom.cancelShape?.addEventListener("click", cancelDraft);
@@ -7301,6 +8122,7 @@
           return functionPlot;
         },
         plotFunction: submitFunctionPlot,
+        useFunctionRegion,
         drawFunction: drawFunctionGraph,
         polygonIsValid,
         signedArea,

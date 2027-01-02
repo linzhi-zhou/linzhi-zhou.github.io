@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>The Hot Spots Lab · Linzhi Zhou</title>
-    <meta name="description" content="An AI-generated geometry lab: draw segments, lines, polygons, circles, arcs and sectors, divide angles into equal parts, then explore heat-flow nodal lines and critical points, or graph y=f(x) in Function plotting.">
+    <meta name="description" content="An AI-generated geometry lab: draw segments, lines, polygons, circles, arcs and sectors, divide angles into equal parts, then explore heat-flow nodal lines and critical points, or graph two functions and use the region they enclose in Function plotting.">
     <meta name="author" content="Linzhi Zhou">
     <link rel="canonical" href="https://linzhi-zhou.github.io/ai/hot-spots.html">
     <link rel="alternate" hreflang="zh-CN" href="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
     <meta property="og:title" content="The Hot Spots Lab · Linzhi Zhou">
-    <meta property="og:description" content="Connect points with segments or lines, build a planar region, divide angles into equal parts, solve the heat equation, and watch where the hot and cold spots go—or graph y=f(x) in Function plotting.">
+    <meta property="og:description" content="Connect points with segments or lines, build a planar region, divide angles into equal parts, solve the heat equation, and watch where the hot and cold spots go—or graph two functions and use the region they enclose in Function plotting.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://linzhi-zhou.github.io/ai/hot-spots.html">
     <link rel="icon" type="image/jpeg" href="../profile.jpg">
@@ -18,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../hot-spots.css?v=20270102n">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270102o">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102s" defer></script>
+    <script src="../hot-spots.js?v=20270102t" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -53,8 +53,8 @@
         <h1 class="lab-title">The Hot Spots Lab</h1>
         <p class="lab-lede">
           Choose a mode: build an object and solve for its slowest heat mode, or switch to Function
-          plotting to graph y = f(x) in the plane. Watch where the hottest and coldest points choose to
-          live—and whether they stay on the boundary.
+          plotting to graph two functions and use a region where they meet. Watch where the hottest
+          and coldest points choose to live—and whether they stay on the boundary.
         </p>
       </header>
 
@@ -97,7 +97,7 @@
             <div class="lab-equation" id="lab-equation" hidden>−Δu = λ₁u · ∂ₙu = 0</div>
             <div class="lab-view-controls" aria-label="Canvas view">
               <button class="lab-view-btn" id="lab-center-view" type="button" title="Bring all drawn objects to the centre">Centre</button>
-              <button class="lab-view-btn" id="lab-reset-view" type="button" title="Return to the default canvas position">Reset</button>
+              <button class="lab-view-btn" id="lab-reset-view" type="button" title="Return to the default view">Reset</button>
             </div>
           </div>
 
@@ -138,33 +138,46 @@
           <div class="lab-function-workspace" id="lab-function-workspace" hidden>
             <div class="lab-function-head">
               <p class="lab-kicker">Function plotting</p>
-              <p class="lab-function-sub">Enter y = f(x) to plot its planar graph. This keeps the curve only: it is not closed into a region or used in the heat solve.</p>
+              <p class="lab-function-sub">Enter two functions y = f(x) and y = g(x) over an x interval. A region is closed only where the curves meet at both ends; the coordinate axes do not close it. The selected region can be sent to the hot-spot solver.</p>
             </div>
             <form class="lab-function-form" id="lab-function-form" novalidate>
-              <label class="lab-function-y" for="lab-function-expression">y =</label>
-              <input class="lab-function-expression" id="lab-function-expression" type="text" value="sin(x)" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="lab-function-help">
+              <div class="lab-function-equations">
+                <div class="lab-function-row">
+                  <label class="lab-function-y lab-function-y--first" for="lab-function-expression">f(x) =</label>
+                  <input class="lab-function-expression" id="lab-function-expression" type="text" value="sin(x)" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="lab-function-help">
+                </div>
+                <div class="lab-function-row">
+                  <label class="lab-function-y lab-function-y--second" for="lab-function-expression-2">g(x) =</label>
+                  <input class="lab-function-expression" id="lab-function-expression-2" type="text" value="cos(x)" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="lab-function-help">
+                </div>
+              </div>
               <span class="lab-function-domain">
                 <label for="lab-function-xmin">x ∈ [</label>
-                <input class="lab-function-bound" id="lab-function-xmin" type="text" value="-2*pi" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Lower x bound">
+                <input class="lab-function-bound" id="lab-function-xmin" type="text" value="-pi" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Lower x bound">
                 <span aria-hidden="true">,</span>
-                <input class="lab-function-bound" id="lab-function-xmax" type="text" value="2*pi" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Upper x bound">
+                <input class="lab-function-bound" id="lab-function-xmax" type="text" value="pi" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Upper x bound">
                 <span aria-hidden="true">]</span>
               </span>
               <button class="lab-btn lab-function-draw" id="lab-function-draw" type="submit">Plot</button>
             </form>
             <p class="lab-function-message" id="lab-function-message" role="status" aria-live="polite"></p>
             <div class="lab-function-stage" id="lab-function-stage">
-              <canvas id="lab-function-canvas" role="img" aria-label="Graph of y = sin(x)"></canvas>
+              <canvas id="lab-function-canvas" role="img" aria-label="Graphs of y = sin(x) and y = cos(x)"></canvas>
+            </div>
+            <div class="lab-function-regions" id="lab-function-regions" hidden>
+              <label class="lab-function-regions-label" for="lab-function-region-select">Closed region</label>
+              <select class="lab-function-region-select" id="lab-function-region-select"></select>
+              <button class="lab-btn lab-function-use" id="lab-function-use" type="button">Use in Hot spot mode</button>
             </div>
             <div class="lab-function-foot">
-              <div class="lab-function-examples" role="group" aria-label="Example functions">
+              <div class="lab-function-examples" role="group" aria-label="Example function pairs">
                 <span class="lab-function-examples-label">Examples</span>
-                <button class="lab-function-example" type="button" data-function-example="sin(x)" data-xmin="-2*pi" data-xmax="2*pi">sin(x)</button>
-                <button class="lab-function-example" type="button" data-function-example="x^2" data-xmin="-2" data-xmax="2">x²</button>
-                <button class="lab-function-example" type="button" data-function-example="exp(-x^2)" data-xmin="-2.5" data-xmax="2.5">exp(−x²)</button>
-                <button class="lab-function-example" type="button" data-function-example="1/x" data-xmin="-2" data-xmax="2">1/x</button>
+                <button class="lab-function-example" type="button" data-function-example="sin(x)" data-function-example2="cos(x)" data-xmin="-pi" data-xmax="pi" title="y = sin(x) and y = cos(x)">sin · cos</button>
+                <button class="lab-function-example" type="button" data-function-example="sqrt(1-x^2)" data-function-example2="-sqrt(1-x^2)" data-xmin="-1" data-xmax="1" title="y = sqrt(1 − x²) and y = −sqrt(1 − x²)">circle</button>
+                <button class="lab-function-example" type="button" data-function-example="x^2" data-function-example2="2*x" data-xmin="0" data-xmax="2" title="y = x² and y = 2x">x² · 2x</button>
+                <button class="lab-function-example" type="button" data-function-example="sin(x)" data-function-example2="0" data-xmin="-2*pi" data-xmax="2*pi" title="y = sin(x) and y = 0">sin · 0</button>
               </div>
-              <p class="lab-function-help" id="lab-function-help">Supports + - * / ^, parentheses, sin cos tan exp ln log log10 sqrt abs, constants pi and e, and superscript powers such as x². ln and log are natural logarithms; multiplication may be left out, as in 2x. Press Enter to plot.</p>
+              <p class="lab-function-help" id="lab-function-help">Supports + - * / ^, parentheses, sin cos tan exp ln log log10 sqrt abs, constants pi and e, and superscript powers such as x². ln and log are natural logarithms; multiplication may be left out, as in 2x. A closed region needs the two curves to meet at both ends. Press Enter to plot.</p>
             </div>
           </div>
 
@@ -373,7 +386,7 @@
 
           <section class="lab-group lab-mode-hidden" data-mode-only="function">
             <p class="lab-kicker">Function plotting</p>
-            <p class="lab-note">This mode plots the planar curve y = f(x). It is for display only: it is not closed into a region and does not enter the heat solve.</p>
+            <p class="lab-note">Function plotting takes two curves. Only blocks where the curves meet at both ends are treated as closed regions; the x and y axes are not boundaries. A selected region can be used in the hot-spot solver.</p>
             <p class="lab-note">An x bound may be a number, pi, or a simple expression; the y direction is chosen automatically.</p>
           </section>
 

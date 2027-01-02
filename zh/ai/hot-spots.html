@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>热点实验室 · 周麟之</title>
-    <meta name="description" content="一个 AI 生成的几何作图实验室：用点、线段、直线、多边形、圆、圆弧与扇形作图，可把角 n 等分；求解 Neumann 特征值与热方程，观察热点、节线与临界点。也可在函数作图中画 y=f(x) 的平面图像。">
+    <meta name="description" content="一个 AI 生成的几何作图实验室：用点、线段、直线、多边形、圆、圆弧与扇形作图，可把角 n 等分；求解 Neumann 特征值与热方程，观察热点、节线与临界点。也可在函数作图中画两条函数，并求解它们围成的闭合区域。">
     <meta name="author" content="周麟之">
     <link rel="canonical" href="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
     <link rel="alternate" hreflang="en" href="https://linzhi-zhou.github.io/ai/hot-spots.html">
     <meta property="og:title" content="热点实验室 · 周麟之">
-    <meta property="og:description" content="用点、线段、直线、多边形、圆、圆弧和扇形构造一个平面区域，也可把角 n 等分；解热方程，观察最热点与最冷点往哪里迁移，或在函数作图中画 y=f(x) 的平面图像。">
+    <meta property="og:description" content="用点、线段、直线、多边形、圆、圆弧和扇形构造一个平面区域，也可把角 n 等分；解热方程，观察最热点与最冷点往哪里迁移，或在函数作图中画两条函数，求解它们围成的闭合区域。">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
     <meta property="og:locale" content="zh_CN">
@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../../hot-spots.css?v=20270102n">
+    <link rel="stylesheet" href="../../hot-spots.css?v=20270102o">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102s" defer></script>
+    <script src="../../hot-spots.js?v=20270102t" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -52,7 +52,7 @@
       <header class="lab-hero">
         <p class="lab-eyebrow">AI 辅助的数学实验</p>
         <h1 class="lab-title">热点实验室</h1>
-        <p class="lab-lede">选择一种模式：构造对象，求解它最慢的热模式，看看最热与最冷的点究竟留在边界上，还是躲进了内部；也可以切到函数作图，画 y = f(x) 的平面图像。</p>
+        <p class="lab-lede">选择一种模式：构造对象，求解它最慢的热模式，看看最热与最冷的点究竟留在边界上，还是躲进了内部；也可以切到函数作图，画两条函数，求解它们围成的闭合区域。</p>
       </header>
 
       <section class="lab-card" aria-labelledby="lab-controls-title">
@@ -94,7 +94,7 @@
             <div class="lab-equation" id="lab-equation" hidden>−Δu = λ₁u · ∂ₙu = 0</div>
             <div class="lab-view-controls" aria-label="画板视图">
               <button class="lab-view-btn" id="lab-center-view" type="button" title="把全部图形移到画面中央">居中</button>
-              <button class="lab-view-btn" id="lab-reset-view" type="button" title="回到默认画板位置">归位</button>
+              <button class="lab-view-btn" id="lab-reset-view" type="button" title="回到默认视野">归位</button>
             </div>
           </div>
 
@@ -135,33 +135,46 @@
           <div class="lab-function-workspace" id="lab-function-workspace" hidden>
             <div class="lab-function-head">
               <p class="lab-kicker">函数作图</p>
-              <p class="lab-function-sub">输入 y = f(x)，画出它的平面图像。这里只保留曲线，不生成闭合区域，也不参与热点求解。</p>
+              <p class="lab-function-sub">输入两条函数 y = f(x) 和 y = g(x)，以及 x 的区间。只有两条曲线自己在两端相遇时，才会围成闭合区域；闭合边界不使用坐标轴。选中的区域可以送入热点求解。</p>
             </div>
             <form class="lab-function-form" id="lab-function-form" novalidate>
-              <label class="lab-function-y" for="lab-function-expression">y =</label>
-              <input class="lab-function-expression" id="lab-function-expression" type="text" value="sin(x)" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="lab-function-help">
+              <div class="lab-function-equations">
+                <div class="lab-function-row">
+                  <label class="lab-function-y lab-function-y--first" for="lab-function-expression">f(x) =</label>
+                  <input class="lab-function-expression" id="lab-function-expression" type="text" value="sin(x)" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="lab-function-help">
+                </div>
+                <div class="lab-function-row">
+                  <label class="lab-function-y lab-function-y--second" for="lab-function-expression-2">g(x) =</label>
+                  <input class="lab-function-expression" id="lab-function-expression-2" type="text" value="cos(x)" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="lab-function-help">
+                </div>
+              </div>
               <span class="lab-function-domain">
                 <label for="lab-function-xmin">x ∈ [</label>
-                <input class="lab-function-bound" id="lab-function-xmin" type="text" value="-2*pi" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="x 范围下限">
+                <input class="lab-function-bound" id="lab-function-xmin" type="text" value="-pi" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="x 范围下限">
                 <span aria-hidden="true">,</span>
-                <input class="lab-function-bound" id="lab-function-xmax" type="text" value="2*pi" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="x 范围上限">
+                <input class="lab-function-bound" id="lab-function-xmax" type="text" value="pi" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="x 范围上限">
                 <span aria-hidden="true">]</span>
               </span>
               <button class="lab-btn lab-function-draw" id="lab-function-draw" type="submit">绘制</button>
             </form>
             <p class="lab-function-message" id="lab-function-message" role="status" aria-live="polite"></p>
             <div class="lab-function-stage" id="lab-function-stage">
-              <canvas id="lab-function-canvas" role="img" aria-label="函数 y = sin(x) 的图像"></canvas>
+              <canvas id="lab-function-canvas" role="img" aria-label="函数 y = sin(x) 与 y = cos(x) 的图像"></canvas>
+            </div>
+            <div class="lab-function-regions" id="lab-function-regions" hidden>
+              <label class="lab-function-regions-label" for="lab-function-region-select">闭合区域</label>
+              <select class="lab-function-region-select" id="lab-function-region-select"></select>
+              <button class="lab-btn lab-function-use" id="lab-function-use" type="button">送入热点模式</button>
             </div>
             <div class="lab-function-foot">
-              <div class="lab-function-examples" role="group" aria-label="示例函数">
+              <div class="lab-function-examples" role="group" aria-label="示例函数对">
                 <span class="lab-function-examples-label">示例</span>
-                <button class="lab-function-example" type="button" data-function-example="sin(x)" data-xmin="-2*pi" data-xmax="2*pi">sin(x)</button>
-                <button class="lab-function-example" type="button" data-function-example="x^2" data-xmin="-2" data-xmax="2">x²</button>
-                <button class="lab-function-example" type="button" data-function-example="exp(-x^2)" data-xmin="-2.5" data-xmax="2.5">exp(−x²)</button>
-                <button class="lab-function-example" type="button" data-function-example="1/x" data-xmin="-2" data-xmax="2">1/x</button>
+                <button class="lab-function-example" type="button" data-function-example="sin(x)" data-function-example2="cos(x)" data-xmin="-pi" data-xmax="pi" title="y = sin(x) 与 y = cos(x)">sin · cos</button>
+                <button class="lab-function-example" type="button" data-function-example="sqrt(1-x^2)" data-function-example2="-sqrt(1-x^2)" data-xmin="-1" data-xmax="1" title="y = sqrt(1 − x²) 与 y = −sqrt(1 − x²)">圆</button>
+                <button class="lab-function-example" type="button" data-function-example="x^2" data-function-example2="2*x" data-xmin="0" data-xmax="2" title="y = x² 与 y = 2x">x² · 2x</button>
+                <button class="lab-function-example" type="button" data-function-example="sin(x)" data-function-example2="0" data-xmin="-2*pi" data-xmax="2*pi" title="y = sin(x) 与 y = 0">sin · 0</button>
               </div>
-              <p class="lab-function-help" id="lab-function-help">支持 + - * / ^、括号、sin cos tan exp ln log log10 sqrt abs 等函数和常量 pi、e；ln 与 log 都是自然对数。乘法可省略（2x），x² 也可以写。按 Enter 也能绘制。</p>
+              <p class="lab-function-help" id="lab-function-help">支持 + - * / ^、括号、sin cos tan exp ln log log10 sqrt abs 等函数和常量 pi、e；ln 与 log 都是自然对数。乘法可省略（2x），x² 也可以写。闭合区域要求两条曲线在两端相遇。按 Enter 也能绘制。</p>
             </div>
           </div>
 
@@ -370,7 +383,7 @@
 
           <section class="lab-group lab-mode-hidden" data-mode-only="function">
             <p class="lab-kicker">函数作图</p>
-            <p class="lab-note">这里画的是 y = f(x) 的平面曲线。它只用于显示，不会被当成闭合区域，也不会进入热点求解。</p>
+            <p class="lab-note">函数作图输入两条曲线。只有两条曲线在两端相遇的闭合块才会被当作区域；x、y 坐标轴不是区域边界。选中的区域可以送入热点求解。</p>
             <p class="lab-note">x 的区间可以写数字、pi 或简单算式；y 方向会自动缩放。</p>
           </section>
 

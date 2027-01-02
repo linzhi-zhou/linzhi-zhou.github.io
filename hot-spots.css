@@ -111,6 +111,7 @@
 
 .lab-workspace[hidden],
 .lab-function-workspace[hidden],
+.lab-function-regions[hidden],
 .lab-mode-placeholder[hidden] {
   display: none;
 }
@@ -179,12 +180,38 @@
   background: var(--background-soft);
 }
 
+.lab-function-equations {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lab-function-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .lab-function-y,
 .lab-function-domain label {
   color: var(--text);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.lab-function-y {
+  min-width: 46px;
+}
+
+.lab-function-y--first {
+  color: var(--accent);
+}
+
+.lab-function-y--second {
+  color: var(--lab-cold);
 }
 
 .lab-function-domain {
@@ -254,6 +281,42 @@
 
 [data-theme="dark"] .lab-function-message[data-state="error"] {
   color: #ffb4a8;
+}
+
+.lab-function-regions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 9px;
+  margin-top: 10px;
+}
+
+.lab-function-regions-label {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lab-function-region-select {
+  height: 34px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.lab-function-regions .lab-function-use {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 .lab-function-stage {
@@ -1240,6 +1303,14 @@
     gap: 8px;
   }
 
+  .lab-function-row {
+    gap: 6px;
+  }
+
+  .lab-function-y {
+    min-width: 42px;
+  }
+
   .lab-function-expression {
     flex-basis: 100%;
   }
@@ -1256,6 +1327,16 @@
 
   .lab-function-form .lab-function-draw {
     flex: 1 1 100%;
+  }
+
+  .lab-function-regions-label {
+    flex: 1 1 100%;
+  }
+
+  .lab-function-region-select,
+  .lab-function-regions .lab-function-use {
+    flex: 1 1 100%;
+    width: 100%;
   }
 
   .lab-function-stage {
