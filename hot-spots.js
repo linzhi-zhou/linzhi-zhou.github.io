@@ -12,10 +12,19 @@
     hint: $("lab-hint"),
     workspace: $("lab-workspace"),
     modeButtons: Array.from(document.querySelectorAll("[data-mode]")),
-    drawingSections: Array.from(document.querySelectorAll('[data-mode-only="drawing"]')),
+    modeSections: Array.from(document.querySelectorAll("[data-mode-only]")),
     modePlaceholder: $("lab-mode-placeholder"),
     modePlaceholderTitle: $("lab-mode-placeholder-title"),
     modePlaceholderText: $("lab-mode-placeholder-text"),
+    functionWorkspace: $("lab-function-workspace"),
+    functionForm: $("lab-function-form"),
+    functionExpression: $("lab-function-expression"),
+    functionXMin: $("lab-function-xmin"),
+    functionXMax: $("lab-function-xmax"),
+    functionMessage: $("lab-function-message"),
+    functionStage: $("lab-function-stage"),
+    functionCanvas: $("lab-function-canvas"),
+    functionExamples: Array.from(document.querySelectorAll("[data-function-example]")),
     readout: document.querySelector(".lab-readout"),
     statLabel: $("lab-stat-label"),
     statValue: $("lab-stat-value"),
@@ -123,6 +132,19 @@
         angleLabel: "扇形角度",
         regionLabel: "区域",
         modeComing: "这个模式的工作区稍后再加入。",
+        graph: {
+          emptyExpression: "请输入 y = f(x) 的表达式。",
+          badExpression: "这个表达式无法解析，请检查括号、运算符和函数名。",
+          unknownSymbol: (name) => `不认识“${name}”。可用变量 x、常量 pi、e，以及 sin、cos 等函数。`,
+          functionNeedsParens: "函数名后面需要括号，例如 sin(x)。",
+          functionArity: "这个函数的参数个数不对。",
+          rangeX: "x 的区间里不能出现变量 x。",
+          rangeInvalid: "x 的区间需要是两个有限数字，且下限小于上限。",
+          noValues: "在这个区间里没有可绘制的实数值。",
+          placeholder: "输入函数后绘制平面图像。",
+          title: (expr) => `y = ${expr}`,
+          aria: (expr, min, max) => `函数 y = ${expr} 在 x 从 ${min} 到 ${max} 的图像`,
+        },
         tool: {
           move: "拖点或整个图形，拖空白平移画板。热流模式下，点击场内添加热源。",
           point: "点击空白处加点；点击对象可让点留在该对象上。",
@@ -215,6 +237,19 @@
         angleLabel: "Sector angle",
         regionLabel: "Region",
         modeComing: "This mode's workspace will be added later.",
+        graph: {
+          emptyExpression: "Enter an expression for y = f(x).",
+          badExpression: "That expression could not be parsed. Check the parentheses, operators and function names.",
+          unknownSymbol: (name) => `Unknown symbol “${name}”. Use x, the constants pi and e, and functions such as sin and cos.`,
+          functionNeedsParens: "A function name needs parentheses, as in sin(x).",
+          functionArity: "That function has the wrong number of arguments.",
+          rangeX: "An x bound cannot contain the variable x.",
+          rangeInvalid: "The x bounds must be two finite numbers with the lower one smaller.",
+          noValues: "There are no real values to plot on this interval.",
+          placeholder: "Enter a function to draw its planar graph.",
+          title: (expr) => `y = ${expr}`,
+          aria: (expr, min, max) => `Graph of y = ${expr} from x = ${min} to x = ${max}`,
+        },
         tool: {
           move: "Drag a point or a whole shape, or drag empty space to pan. In heat mode, click the field to add a source.",
           point: "Click to add a point; click an object to keep it on that object.",
@@ -327,6 +362,392 @@
     previewing: false,
     pointer: null,
   };
+
+  const functionPlot = {
+    expressionText: "sin(x)",
+    displayExpression: "sin(x)",
+    xMinText: "-2*pi",
+    xMaxText: "2*pi",
+    xMin: -TAU,
+    xMax: TAU,
+    yMin: -1.2,
+    yMax: 1.2,
+    samples: [],
+    evaluate: null,
+    valid: false,
+    loaded: false,
+    width: 0,
+    height: 0,
+    dpr: 1,
+  };
+  let functionCtx = null;
+  let functionRenderPending = false;
+
+  const FUNCTION_CONSTANTS = Object.freeze({
+    pi: Math.PI,
+    e: Math.E,
+    tau: TAU,
+  });
+  const FUNCTION_UNARY = Object.freeze({
+    sin: Math.sin,
+    cos: Math.cos,
+    tan: Math.tan,
+    asin: Math.asin,
+    acos: Math.acos,
+    atan: Math.atan,
+    sinh: Math.sinh,
+    cosh: Math.cosh,
+    tanh: Math.tanh,
+    asinh: Math.asinh,
+    acosh: Math.acosh,
+    atanh: Math.atanh,
+    exp: Math.exp,
+    log: Math.log,
+    ln: Math.log,
+    log10: Math.log10,
+    log2: Math.log2,
+    sqrt: Math.sqrt,
+    abs: Math.abs,
+    floor: Math.floor,
+    ceil: Math.ceil,
+    round: Math.round,
+    sign: Math.sign,
+    trunc: Math.trunc,
+    cbrt: Math.cbrt,
+    sec: (value) => 1 / Math.cos(value),
+    csc: (value) => 1 / Math.sin(value),
+    cot: (value) => 1 / Math.tan(value),
+  });
+  const FUNCTION_BINARY = Object.freeze({
+    pow: Math.pow,
+    min: Math.min,
+    max: Math.max,
+    atan2: Math.atan2,
+  });
+  const SUPERSCRIPT_DIGITS = Object.freeze({
+    "⁰": "0",
+    "¹": "1",
+    "²": "2",
+    "³": "3",
+    "⁴": "4",
+    "⁵": "5",
+    "⁶": "6",
+    "⁷": "7",
+    "⁸": "8",
+    "⁹": "9",
+  });
+
+  function hasOwn(object, key) {
+    return Object.prototype.hasOwnProperty.call(object, key);
+  }
+
+  function normalizeFunctionExpression(source) {
+    let text = String(source ?? "").trim();
+    if (!text) throw new Error(STR.graph.emptyExpression);
+    text = text.replace(/^\s*(?:y|f\s*\(\s*x\s*\))\s*=\s*/i, "");
+    text = text.replace(/⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (match) => {
+      const negative = match.startsWith("⁻");
+      const digits = match
+        .replace("⁻", "")
+        .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (digit) => SUPERSCRIPT_DIGITS[digit]);
+      return `^${negative ? "-" : ""}${digits}`;
+    });
+    text = text
+      .replace(/π/g, "pi")
+      .replace(/τ/g, "tau")
+      .replace(/[−–—]/g, "-")
+      .replace(/[×·]/g, "*")
+      .replace(/÷/g, "/")
+      .replace(/\*\*/g, "^");
+    return text.trim();
+  }
+
+  function needsImplicitProduct(previous, next) {
+    const previousCanEnd =
+      previous.type === "number" ||
+      previous.type === ")" ||
+      (previous.type === "ident" &&
+        !hasOwn(FUNCTION_UNARY, previous.value) &&
+        !hasOwn(FUNCTION_BINARY, previous.value));
+    if (!previousCanEnd) return false;
+    return next.type === "number" || next.type === "(" || next.type === "ident";
+  }
+
+  function tokenizeFunctionExpression(text) {
+    const tokens = [];
+    let index = 0;
+    while (index < text.length) {
+      const character = text[index];
+      if (/\s/.test(character)) {
+        index += 1;
+        continue;
+      }
+      if (/[0-9.]/.test(character)) {
+        const match = text
+          .slice(index)
+          .match(/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/);
+        if (!match) throw new Error(STR.graph.badExpression);
+        const end = index + match[0].length;
+        if (text[end] === ".") throw new Error(STR.graph.badExpression);
+        tokens.push({ type: "number", value: Number(match[0]) });
+        index = end;
+        continue;
+      }
+      if (/[A-Za-z_]/.test(character)) {
+        const match = text.slice(index).match(/^[A-Za-z_][A-Za-z0-9_]*/);
+        tokens.push({ type: "ident", value: match[0].toLowerCase() });
+        index += match[0].length;
+        continue;
+      }
+      if ("+-*/^(),".includes(character)) {
+        tokens.push({ type: character, value: character });
+        index += 1;
+        continue;
+      }
+      throw new Error(STR.graph.badExpression);
+    }
+    if (!tokens.length) throw new Error(STR.graph.emptyExpression);
+    const withProducts = [];
+    for (const token of tokens) {
+      const previous = withProducts[withProducts.length - 1];
+      if (previous && needsImplicitProduct(previous, token)) {
+        withProducts.push({ type: "*", value: "*" });
+      }
+      withProducts.push(token);
+    }
+    return withProducts;
+  }
+
+  function compileFunctionNode(node) {
+    if (node.type === "number") {
+      const value = node.value;
+      return () => value;
+    }
+    if (node.type === "variable") {
+      return (x) => x;
+    }
+    if (node.type === "unary") {
+      const operand = compileFunctionNode(node.operand);
+      if (node.operator === "+") return operand;
+      return (x) => -operand(x);
+    }
+    if (node.type === "binary") {
+      const left = compileFunctionNode(node.left);
+      const right = compileFunctionNode(node.right);
+      if (node.operator === "+") return (x) => left(x) + right(x);
+      if (node.operator === "-") return (x) => left(x) - right(x);
+      if (node.operator === "*") return (x) => left(x) * right(x);
+      if (node.operator === "/") return (x) => left(x) / right(x);
+      if (node.operator === "^") return (x) => Math.pow(left(x), right(x));
+      throw new Error(STR.graph.badExpression);
+    }
+    if (node.type === "call") {
+      const args = node.args.map(compileFunctionNode);
+      if (hasOwn(FUNCTION_UNARY, node.name)) {
+        const fn = FUNCTION_UNARY[node.name];
+        return (x) => fn(args[0](x));
+      }
+      if (hasOwn(FUNCTION_BINARY, node.name)) {
+        const fn = FUNCTION_BINARY[node.name];
+        return (x) => fn(args[0](x), args[1](x));
+      }
+    }
+    throw new Error(STR.graph.badExpression);
+  }
+
+  function compileFunctionExpression(source, options = {}) {
+    const allowX = options.allowX !== false;
+    const text = normalizeFunctionExpression(source);
+    const tokens = tokenizeFunctionExpression(text);
+    let position = 0;
+    let usesX = false;
+
+    const peek = () => tokens[position] || null;
+    const expect = (type) => {
+      if (!peek() || peek().type !== type) {
+        throw new Error(STR.graph.badExpression);
+      }
+      position += 1;
+    };
+
+    function parseExpression() {
+      let node = parseTerm();
+      while (peek() && (peek().type === "+" || peek().type === "-")) {
+        const operator = tokens[position].type;
+        position += 1;
+        node = { type: "binary", operator, left: node, right: parseTerm() };
+      }
+      return node;
+    }
+
+    function parseTerm() {
+      let node = parseUnary();
+      while (true) {
+        const token = peek();
+        if (!token) break;
+        if (token.type === "*" || token.type === "/") {
+          position += 1;
+          node = {
+            type: "binary",
+            operator: token.type,
+            left: node,
+            right: parseUnary(),
+          };
+          continue;
+        }
+        if (token.type === "number" || token.type === "(" || token.type === "ident") {
+          node = {
+            type: "binary",
+            operator: "*",
+            left: node,
+            right: parseUnary(),
+          };
+          continue;
+        }
+        break;
+      }
+      return node;
+    }
+
+    function parseUnary() {
+      const token = peek();
+      if (token && (token.type === "+" || token.type === "-")) {
+        position += 1;
+        return { type: "unary", operator: token.type, operand: parseUnary() };
+      }
+      return parsePower();
+    }
+
+    function parsePower() {
+      let node = parsePrimary();
+      if (peek() && peek().type === "^") {
+        position += 1;
+        node = {
+          type: "binary",
+          operator: "^",
+          left: node,
+          right: parseUnary(),
+        };
+      }
+      return node;
+    }
+
+    function parsePrimary() {
+      const token = peek();
+      if (!token) throw new Error(STR.graph.badExpression);
+      if (token.type === "number") {
+        position += 1;
+        return { type: "number", value: token.value };
+      }
+      if (token.type === "ident") {
+        const name = token.value;
+        if (name === "x") {
+          if (!allowX) throw new Error(STR.graph.rangeX);
+          position += 1;
+          usesX = true;
+          return { type: "variable" };
+        }
+        if (hasOwn(FUNCTION_CONSTANTS, name)) {
+          position += 1;
+          return { type: "number", value: FUNCTION_CONSTANTS[name] };
+        }
+        const unary = hasOwn(FUNCTION_UNARY, name);
+        const binary = hasOwn(FUNCTION_BINARY, name);
+        if (unary || binary) {
+          position += 1;
+          if (!peek() || peek().type !== "(") {
+            throw new Error(STR.graph.functionNeedsParens);
+          }
+          position += 1;
+          const args = [];
+          if (!peek() || peek().type !== ")") {
+            while (true) {
+              args.push(parseExpression());
+              if (peek() && peek().type === ",") {
+                position += 1;
+                continue;
+              }
+              break;
+            }
+          }
+          expect(")");
+          if (args.length !== (unary ? 1 : 2)) {
+            throw new Error(STR.graph.functionArity);
+          }
+          return { type: "call", name, args };
+        }
+        throw new Error(STR.graph.unknownSymbol(name));
+      }
+      if (token.type === "(") {
+        position += 1;
+        const node = parseExpression();
+        expect(")");
+        return node;
+      }
+      throw new Error(STR.graph.badExpression);
+    }
+
+    const ast = parseExpression();
+    if (position !== tokens.length) {
+      throw new Error(STR.graph.badExpression);
+    }
+    return { evaluate: compileFunctionNode(ast), display: text, usesX };
+  }
+
+  function sampleFunctionValues(evaluate, xMin, xMax, count) {
+    const samples = [];
+    for (let index = 0; index <= count; index += 1) {
+      const x = xMin + ((xMax - xMin) * index) / count;
+      let y = NaN;
+      try {
+        y = evaluate(x);
+      } catch (error) {
+        y = NaN;
+      }
+      if (Number.isFinite(y) && Math.abs(y) < 1e-300) y = 0;
+      samples.push({ x, y: Number.isFinite(y) ? y : NaN });
+    }
+    return samples;
+  }
+
+  function chooseFunctionYRange(samples) {
+    const values = [];
+    for (const sample of samples) {
+      if (Number.isFinite(sample.y)) values.push(sample.y);
+    }
+    if (!values.length) return null;
+    values.sort((a, b) => a - b);
+    const at = (fraction) =>
+      values[
+        clamp(
+          Math.floor((values.length - 1) * fraction),
+          0,
+          values.length - 1
+        )
+      ];
+    let lower = at(0.05);
+    let upper = at(0.95);
+    const interquartile = at(0.75) - at(0.25);
+    if (interquartile > 0) {
+      lower = Math.max(values[0], lower - interquartile * 2.5);
+      upper = Math.min(values[values.length - 1], upper + interquartile * 2.5);
+    }
+    if (!(upper > lower)) {
+      lower = values[0];
+      upper = values[values.length - 1];
+    }
+    if (!(upper > lower)) {
+      const center = Number.isFinite(lower) ? lower : 0;
+      const padding = Math.max(1, Math.abs(center) * 0.1);
+      lower -= padding;
+      upper += padding;
+    }
+    const padding = (upper - lower) * 0.08;
+    lower -= padding;
+    upper += padding;
+    if (!Number.isFinite(lower) || !Number.isFinite(upper)) return null;
+    return { min: lower, max: upper };
+  }
 
   let nextObjectId = 1;
   let byId = new Map();
@@ -2224,6 +2645,7 @@
     const button = dom.modeButtons.find((item) => item.dataset.mode === mode);
     if (!button) return;
     const drawing = mode === "drawing";
+    const graph = mode === "function";
     if (!drawing) {
       const interaction = state.interaction;
       if (interaction && interaction.pointerId !== undefined) {
@@ -2237,12 +2659,20 @@
     }
     state.mode = mode;
     if (dom.workspace) dom.workspace.hidden = !drawing;
-    if (dom.modePlaceholder) dom.modePlaceholder.hidden = drawing;
-    for (const section of dom.drawingSections) {
-      section.classList.toggle("lab-mode-hidden", !drawing);
+    if (dom.functionWorkspace) dom.functionWorkspace.hidden = !graph;
+    if (dom.modePlaceholder) dom.modePlaceholder.hidden = drawing || graph;
+    for (const section of dom.modeSections) {
+      section.classList.toggle(
+        "lab-mode-hidden",
+        section.dataset.modeOnly !== mode
+      );
     }
     for (const item of dom.modeButtons) {
       item.setAttribute("aria-pressed", item.dataset.mode === mode ? "true" : "false");
+    }
+    if (graph) {
+      ensureFunctionGraph();
+      return;
     }
     if (!drawing) {
       setText(dom.modePlaceholderTitle, button.textContent.trim());
@@ -2761,6 +3191,365 @@
     triBuffer = new Int16Array(width * height);
     b1Buffer = new Float32Array(width * height);
     b2Buffer = new Float32Array(width * height);
+  }
+
+  function formatFunctionNumber(value) {
+    if (!Number.isFinite(value)) return "—";
+    if (Math.abs(value) < 1e-12) return "0";
+    const absolute = Math.abs(value);
+    if (absolute >= 1e4 || absolute < 1e-3) {
+      return value.toExponential(2).replace("e+", "e").replace(/-/g, "−");
+    }
+    return Number(value.toPrecision(4)).toString().replace("-", "−");
+  }
+
+  function niceFunctionStep(raw) {
+    if (!Number.isFinite(raw) || raw <= 0) return 1;
+    const exponent = Math.floor(Math.log10(raw));
+    const fraction = raw / 10 ** exponent;
+    let nice;
+    if (fraction <= 1) nice = 1;
+    else if (fraction <= 2) nice = 2;
+    else if (fraction <= 2.5) nice = 2.5;
+    else if (fraction <= 5) nice = 5;
+    else nice = 10;
+    return nice * 10 ** exponent;
+  }
+
+  function functionTicks(min, max, count) {
+    const step = niceFunctionStep((max - min) / Math.max(1, count));
+    const start = Math.ceil(min / step - 1e-9) * step;
+    const ticks = [];
+    const limit = max + step * 1e-7;
+    for (let value = start; value <= limit && ticks.length < 100; value += step) {
+      ticks.push(Math.abs(value) < step * 1e-9 ? 0 : value);
+    }
+    return ticks;
+  }
+
+  function setFunctionMessage(message, messageState) {
+    if (!dom.functionMessage) return;
+    const text = message || "";
+    if (dom.functionMessage.textContent !== text) {
+      dom.functionMessage.textContent = text;
+    }
+    if (messageState) dom.functionMessage.dataset.state = messageState;
+    else delete dom.functionMessage.dataset.state;
+  }
+
+  function updateFunctionAriaLabel() {
+    if (!dom.functionCanvas || !functionPlot.valid) return;
+    dom.functionCanvas.setAttribute(
+      "aria-label",
+      STR.graph.aria(
+        functionPlot.displayExpression,
+        formatFunctionNumber(functionPlot.xMin),
+        formatFunctionNumber(functionPlot.xMax)
+      )
+    );
+  }
+
+  function fitCanvasText(ctx, text, maxWidth) {
+    if (maxWidth <= 0) return "";
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    const ellipsis = "…";
+    let low = 0;
+    let high = text.length;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (ctx.measureText(text.slice(0, middle) + ellipsis).width <= maxWidth) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return low ? text.slice(0, low) + ellipsis : ellipsis;
+  }
+
+  function resizeFunctionCanvas() {
+    if (!dom.functionCanvas || !dom.functionStage) return false;
+    if (!functionCtx) functionCtx = dom.functionCanvas.getContext("2d");
+    if (!functionCtx) return false;
+    const width = Math.round(dom.functionStage.clientWidth);
+    const height = Math.round(dom.functionStage.clientHeight);
+    if (width < 2 || height < 2) return false;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pixelWidth = Math.max(2, Math.round(width * dpr));
+    const pixelHeight = Math.max(2, Math.round(height * dpr));
+    if (dom.functionCanvas.width !== pixelWidth) {
+      dom.functionCanvas.width = pixelWidth;
+    }
+    if (dom.functionCanvas.height !== pixelHeight) {
+      dom.functionCanvas.height = pixelHeight;
+    }
+    functionPlot.width = width;
+    functionPlot.height = height;
+    functionPlot.dpr = dpr;
+    functionCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return true;
+  }
+
+  function scheduleFunctionRender() {
+    if (functionRenderPending) return;
+    functionRenderPending = true;
+    requestAnimationFrame(() => {
+      functionRenderPending = false;
+      if (state.mode === "function") drawFunctionGraph();
+    });
+  }
+
+  function drawFunctionGraph() {
+    if (!functionCtx || !dom.functionCanvas || !dom.functionStage) return;
+    if (!resizeFunctionCanvas()) {
+      scheduleFunctionRender();
+      return;
+    }
+    const ctx = functionCtx;
+    const width = functionPlot.width;
+    const height = functionPlot.height;
+    const compact = width < 440;
+    const margin = {
+      left: compact ? 38 : 50,
+      right: compact ? 10 : 18,
+      top: compact ? 30 : 34,
+      bottom: compact ? 25 : 30,
+    };
+    const plot = {
+      x: margin.left,
+      y: margin.top,
+      w: Math.max(1, width - margin.left - margin.right),
+      h: Math.max(1, height - margin.top - margin.bottom),
+    };
+
+    ctx.fillStyle = rgba(colors.background, 1);
+    ctx.fillRect(0, 0, width, height);
+
+    if (!functionPlot.valid || !functionPlot.samples.length) {
+      ctx.fillStyle = rgba(colors.text, 0.55);
+      ctx.font = '13px Lato, "Noto Sans SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(STR.graph.placeholder, width / 2, height / 2);
+      return;
+    }
+
+    const {
+      xMin,
+      xMax,
+      yMin,
+      yMax,
+      samples,
+    } = functionPlot;
+    const toX = (value) => plot.x + ((value - xMin) / (xMax - xMin)) * plot.w;
+    const toY = (value) => plot.y + ((yMax - value) / (yMax - yMin)) * plot.h;
+    const xTicks = functionTicks(
+      xMin,
+      xMax,
+      clamp(Math.round(plot.w / 92), 3, 8)
+    );
+    const yTicks = functionTicks(
+      yMin,
+      yMax,
+      clamp(Math.round(plot.h / 72), 3, 7)
+    );
+
+    ctx.save();
+    ctx.font = '600 12px Lato, "Noto Sans SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    const titleY = compact ? 15 : 17;
+    ctx.fillStyle = rgba(colors.accent, 0.9);
+    roundedRect(ctx, plot.x, titleY - 6, 3, 12, 1.5);
+    ctx.fill();
+    ctx.fillStyle = rgba(colors.text, 0.82);
+    const title = fitCanvasText(
+      ctx,
+      STR.graph.title(functionPlot.displayExpression),
+      plot.w - 12
+    );
+    ctx.fillText(title, plot.x + 9, titleY);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(plot.x, plot.y, plot.w, plot.h);
+    ctx.clip();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = rgba(colors.text, 0.1);
+    ctx.beginPath();
+    for (const value of xTicks) {
+      const screenX = Math.round(toX(value)) + 0.5;
+      ctx.moveTo(screenX, plot.y);
+      ctx.lineTo(screenX, plot.y + plot.h);
+    }
+    for (const value of yTicks) {
+      const screenY = Math.round(toY(value)) + 0.5;
+      ctx.moveTo(plot.x, screenY);
+      ctx.lineTo(plot.x + plot.w, screenY);
+    }
+    ctx.stroke();
+
+    const xAxisY = yMin <= 0 && yMax >= 0 ? toY(0) : null;
+    const yAxisX = xMin <= 0 && xMax >= 0 ? toX(0) : null;
+    ctx.strokeStyle = rgba(colors.text, 0.38);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (xAxisY !== null) {
+      ctx.moveTo(plot.x, xAxisY);
+      ctx.lineTo(plot.x + plot.w, xAxisY);
+    }
+    if (yAxisX !== null) {
+      ctx.moveTo(yAxisX, plot.y);
+      ctx.lineTo(yAxisX, plot.y + plot.h);
+    }
+    ctx.stroke();
+
+    const ySpan = yMax - yMin;
+    const continuityLimit =
+      Math.max(Math.abs(yMin), Math.abs(yMax), ySpan) * 6 + 1e-9;
+    ctx.strokeStyle = rgba(colors.accent, 0.96);
+    ctx.lineWidth = compact ? 2 : 2.2;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    let open = false;
+    let previous = null;
+    for (const sample of samples) {
+      if (!Number.isFinite(sample.y) || Math.abs(sample.y) > continuityLimit) {
+        open = false;
+        previous = null;
+        continue;
+      }
+      const screenX = toX(sample.x);
+      const screenY = toY(sample.y);
+      if (
+        !open ||
+        (previous && Math.abs(sample.y - previous.y) > ySpan * 6)
+      ) {
+        ctx.moveTo(screenX, screenY);
+        open = true;
+      } else {
+        ctx.lineTo(screenX, screenY);
+      }
+      previous = sample;
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.strokeStyle = rgba(colors.text, 0.18);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(
+      plot.x + 0.5,
+      plot.y + 0.5,
+      Math.max(0, plot.w - 1),
+      Math.max(0, plot.h - 1)
+    );
+
+    ctx.font = '10.5px Lato, "Noto Sans SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = rgba(colors.text, 0.62);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (const value of xTicks) {
+      ctx.fillText(
+        formatFunctionNumber(value),
+        toX(value),
+        plot.y + plot.h + 6
+      );
+    }
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (const value of yTicks) {
+      ctx.fillText(
+        formatFunctionNumber(value),
+        plot.x - 6,
+        toY(value)
+      );
+    }
+
+    ctx.font = 'italic 11px Lato, "Noto Sans SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = rgba(colors.text, 0.62);
+    if (xAxisY !== null) {
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
+      ctx.fillText("x", plot.x + plot.w - 2, xAxisY - 4);
+    }
+    if (yAxisX !== null) {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("y", yAxisX + 5, plot.y + 5);
+    }
+    ctx.restore();
+  }
+
+  function submitFunctionPlot() {
+    if (
+      !dom.functionExpression ||
+      !dom.functionXMin ||
+      !dom.functionXMax
+    ) {
+      return false;
+    }
+    const expressionInput = dom.functionExpression.value.trim();
+    const minInput = dom.functionXMin.value.trim();
+    const maxInput = dom.functionXMax.value.trim();
+    try {
+      const compiled = compileFunctionExpression(expressionInput, {
+        allowX: true,
+      });
+      const minCompiled = compileFunctionExpression(minInput, {
+        allowX: false,
+      });
+      const maxCompiled = compileFunctionExpression(maxInput, {
+        allowX: false,
+      });
+      const xMin = minCompiled.evaluate(0);
+      const xMax = maxCompiled.evaluate(0);
+      if (
+        !Number.isFinite(xMin) ||
+        !Number.isFinite(xMax) ||
+        !Number.isFinite(xMax - xMin) ||
+        !(xMin < xMax)
+      ) {
+        throw new Error(STR.graph.rangeInvalid);
+      }
+      const count = clamp(
+        Math.round((functionPlot.width || 760) * 2),
+        400,
+        1800
+      );
+      const samples = sampleFunctionValues(compiled.evaluate, xMin, xMax, count);
+      const range = chooseFunctionYRange(samples);
+      if (!range) throw new Error(STR.graph.noValues);
+      functionPlot.expressionText = expressionInput;
+      functionPlot.displayExpression = compiled.display;
+      functionPlot.xMinText = minInput;
+      functionPlot.xMaxText = maxInput;
+      functionPlot.xMin = xMin;
+      functionPlot.xMax = xMax;
+      functionPlot.yMin = range.min;
+      functionPlot.yMax = range.max;
+      functionPlot.samples = samples;
+      functionPlot.evaluate = compiled.evaluate;
+      functionPlot.valid = true;
+      functionPlot.loaded = true;
+      setFunctionMessage("");
+      updateFunctionAriaLabel();
+      drawFunctionGraph();
+      return true;
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : STR.graph.badExpression;
+      setFunctionMessage(message, "error");
+      return false;
+    }
+  }
+
+  function ensureFunctionGraph() {
+    if (!dom.functionCanvas || !dom.functionStage) return;
+    if (!functionPlot.loaded) {
+      submitFunctionPlot();
+      return;
+    }
+    drawFunctionGraph();
   }
 
   function resizeCanvases() {
@@ -5670,6 +6459,29 @@
     for (const button of dom.modeButtons) {
       button.addEventListener("click", () => setMode(button.dataset.mode));
     }
+    dom.functionForm?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submitFunctionPlot();
+    });
+    for (const button of dom.functionExamples) {
+      button.addEventListener("click", () => {
+        if (dom.functionExpression) {
+          dom.functionExpression.value = button.dataset.functionExample;
+        }
+        if (dom.functionXMin) dom.functionXMin.value = button.dataset.xmin;
+        if (dom.functionXMax) dom.functionXMax.value = button.dataset.xmax;
+        submitFunctionPlot();
+      });
+    }
+    for (const input of [
+      dom.functionExpression,
+      dom.functionXMin,
+      dom.functionXMax,
+    ]) {
+      input?.addEventListener("input", () => {
+        if (dom.functionMessage?.textContent) setFunctionMessage("");
+      });
+    }
     dom.undo?.addEventListener("click", undoAction);
     dom.redo?.addEventListener("click", redoAction);
     dom.centerView?.addEventListener("click", centerDrawnObjects);
@@ -5782,19 +6594,26 @@
     new MutationObserver(() => {
       readColors();
       requestRender();
+      if (state.mode === "function") drawFunctionGraph();
     }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     const resizeObserver = new ResizeObserver(() => {
       resizeCanvases();
+      if (state.mode === "function") drawFunctionGraph();
       requestRender();
     });
     resizeObserver.observe(dom.stage);
-    document.fonts?.ready.then(() => requestRender());
+    if (dom.functionStage) resizeObserver.observe(dom.functionStage);
+    document.fonts?.ready.then(() => {
+      requestRender();
+      if (state.mode === "function") drawFunctionGraph();
+    });
   }
 
   function init() {
     fieldCtx = dom.field.getContext("2d");
     overlayCtx = dom.overlay.getContext("2d");
     if (!fieldCtx || !overlayCtx) return;
+    if (dom.functionCanvas) functionCtx = dom.functionCanvas.getContext("2d");
     readColors();
     resizeCanvases();
     evaluateAllObjects();
@@ -5836,6 +6655,13 @@
         findLineTargetAt,
         findAnyObjectAt,
         buildMesh: () => buildMesh(),
+        compileFunction: (source, allowX = true) =>
+          compileFunctionExpression(source, { allowX }),
+        get functionPlot() {
+          return functionPlot;
+        },
+        plotFunction: submitFunctionPlot,
+        drawFunction: drawFunctionGraph,
         polygonIsValid,
         signedArea,
         radialCenter,
