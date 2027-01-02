@@ -4,12 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title>热斑实验室 · 周麟之</title>
-    <meta name="description" content="一个 AI 生成的几何作图实验室：用点、直线、多边形、圆、圆弧与扇形作图，求解 Neumann 特征值与热方程，观察热斑、节线与临界点。">
+    <title>热点实验室 · 周麟之</title>
+    <meta name="description" content="一个 AI 生成的几何作图实验室：用点、直线、多边形、圆、圆弧与扇形作图，求解 Neumann 特征值与热方程，观察热点、节线与临界点。">
     <meta name="author" content="周麟之">
     <link rel="canonical" href="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
     <link rel="alternate" hreflang="en" href="https://linzhi-zhou.github.io/ai/hot-spots.html">
-    <meta property="og:title" content="热斑实验室 · 周麟之">
+    <meta property="og:title" content="热点实验室 · 周麟之">
     <meta property="og:description" content="用点、直线、多边形、圆、圆弧和扇形构造一个平面区域，解热方程，观察最热点与最冷点往哪里迁移。">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
@@ -50,15 +50,15 @@
       <p class="back-link"><a href="./">← AI</a></p>
 
       <header class="lab-hero">
-        <p class="lab-eyebrow">AI 生成小游戏</p>
-        <h1 class="lab-title">热斑实验室</h1>
+        <p class="lab-eyebrow">AI 辅助的数学实验</p>
+        <h1 class="lab-title">热点实验室</h1>
         <p class="lab-lede">用点、直线、多边形、圆、圆弧和扇形构造一个平面区域，再求解它最慢的热模式。看看最热与最冷的点究竟留在边界上，还是躲进了内部。</p>
       </header>
 
       <section class="lab-card" aria-labelledby="lab-controls-title">
         <div class="lab-main">
           <div class="lab-tabs" role="group" aria-label="模拟模式">
-            <button class="lab-tab" type="button" data-field="eigen" aria-pressed="true">热斑模式</button>
+            <button class="lab-tab" type="button" data-field="eigen" aria-pressed="true">热点模式</button>
             <button class="lab-tab" type="button" data-field="heat" aria-pressed="false">热流</button>
           </div>
 
@@ -276,7 +276,7 @@
               <button class="lab-btn" id="lab-finish-shape" type="button" disabled>完成</button>
               <button class="lab-btn" id="lab-cancel-shape" type="button" disabled>取消</button>
             </div>
-            <p class="lab-note lab-domain-note">用自由点、对象上的点、直线、多边形边、圆、圆弧和扇形来作图。任意简单闭合的多边形、圆或扇形都能作为热斑区域；曲线边界用数值网格逼近。新完成的闭合图形，或用“选取对象”单独选中的闭合图形，会成为当前区域；一次只求解一个简单区域。直线和圆弧是辅助作图元素。</p>
+            <p class="lab-note lab-domain-note">用自由点、对象上的点、直线、多边形边、圆、圆弧和扇形来作图。任意简单闭合的多边形、圆或扇形都能作为求解区域；曲线边界用数值网格逼近。新完成的闭合图形，或用“选取对象”单独选中的闭合图形，会成为当前区域；一次只求解一个简单区域。直线和圆弧是辅助作图元素。</p>
           </section>
 
           <section class="lab-group">
@@ -313,7 +313,7 @@
         <div class="lab-note-grid">
           <article>
             <h3>最慢的散热方式</h3>
-            <p>边界绝热时 <i>∂ₙu = 0</i>，任何温度不平衡最终都会趋向第一非零 Neumann 特征函数：<i>−Δu = λ₁u</i>。它的两个极值，就是 Rauch 的热斑问题关心的对象。</p>
+            <p>边界绝热时 <i>∂ₙu = 0</i>，任何温度不平衡最终都会趋向第一非零 Neumann 特征函数：<i>−Δu = λ₁u</i>。它的两个极值，就是 Rauch 的热点问题关心的对象。</p>
           </article>
           <article>
             <h3>图层的含义</h3>
@@ -321,7 +321,7 @@
           </article>
           <article>
             <h3>有限元草图</h3>
-            <p>简单的闭合区域（多边形、圆或扇形）用 <i>P</i><sub>1</sub> 三角有限元离散，曲线边界由短线段近似。这只是对 Rauch 热斑问题的一次数值探索，不是证明。</p>
+            <p>简单的闭合区域（多边形、圆或扇形）用 <i>P</i><sub>1</sub> 三角有限元离散，曲线边界由短线段近似。这只是对 Rauch 热点问题的一次数值探索，不是证明。</p>
           </article>
         </div>
         <p class="lab-footnote">离散误差可以让极值移动一个网格单元。边界/内部的判断只是这个离散模型给出的线索，不是定理。</p>
