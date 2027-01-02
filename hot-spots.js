@@ -1729,24 +1729,12 @@
     return Math.abs(signedArea(kernel)) > 1e-9 ? kernel : null;
   }
 
-  function pointInKernel(points, point, sign, margin) {
-    for (let i = 0; i < points.length; i += 1) {
-      const a = points[i];
-      const b = points[(i + 1) % points.length];
-      const length = Math.hypot(b.x - a.x, b.y - a.y);
-      if (!length) return false;
-      const side =
-        (sign * ((b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x))) / length;
-      if (side < margin) return false;
-    }
-    return true;
-  }
-
   function radialCenter(points) {
     const kernel = polygonKernel(points);
     if (!kernel) return null;
-    const sign = signedArea(points) > 0 ? 1 : -1;
-    if (pointInKernel(points, { x: 0, y: 0 }, sign, 0.06)) return { x: 0, y: 0 };
+    // The fan center must move with the region. Using the world origin
+    // whenever it happened to be inside made the mesh change under a
+    // translation, which could rotate a degenerate eigenmode.
     return polygonCentroid(kernel);
   }
 
@@ -2352,29 +2340,55 @@
     const xSeed = new Float64Array(mesh.n);
     const ySeed = new Float64Array(mesh.n);
     const generic = new Float64Array(mesh.n);
+    const centerX = (mesh.bounds.minX + mesh.bounds.maxX) / 2;
+    const centerY = (mesh.bounds.minY + mesh.bounds.maxY) / 2;
     for (let i = 0; i < mesh.n; i += 1) {
-      const x = mesh.x[i];
-      const y = mesh.y[i];
+      // Centered coordinates keep every seed translation-invariant. The
+      // generic seed is only a fallback, but it must not reintroduce a
+      // position-dependent choice of orientation.
+      const x = mesh.x[i] - centerX;
+      const y = mesh.y[i] - centerY;
       xSeed[i] = x;
       ySeed[i] = y;
       generic[i] = Math.sin(2.1 * x + 0.4) + 0.65 * Math.cos(1.6 * y - 0.7) + 0.3 * x * y;
     }
 
-    const candidates = [xSeed, ySeed, generic].map((seed) =>
-      eigenvectorsForSeed(mesh, model, seed)
-    );
+    const candidates = [
+      ["x", xSeed],
+      ["y", ySeed],
+      ["generic", generic],
+    ].map(([seed, values]) => ({
+      ...eigenvectorsForSeed(mesh, model, values),
+      seed,
+    }));
     candidates.sort((a, b) => a.eigenvalue - b.eigenvalue);
-    const accepted = candidates.find(
+    const viable = candidates.filter(
       (candidate) => candidate.residual < 5e-3 && candidate.eigenvalue > 0
     );
-    const best = accepted || candidates[0];
+    const pool = viable.length ? viable : candidates;
+    const lowest = pool[0].eigenvalue;
+    const tolerance = Math.max(Math.abs(lowest) * 1e-6, 1e-9);
+    // Symmetric regions can have a degenerate first eigenspace. Its different
+    // orientations are equally valid, and roundoff alone decides which seed
+    // "wins". Prefer the x-seeded member of a numerical tie so translating a
+    // region cannot rotate the displayed mode.
+    const tied = pool.filter(
+      (candidate) => candidate.eigenvalue <= lowest + tolerance
+    );
+    const best =
+      tied.find((candidate) => candidate.seed === "x") ||
+      tied.find((candidate) => candidate.seed === "y") ||
+      tied.find((candidate) => candidate.seed === "generic") ||
+      pool[0];
     return {
       u: best.u,
       lambda: best.eigenvalue,
       residual: best.residual,
       iterations: best.iterations,
+      seed: best.seed,
       version: mesh.version,
       candidates: candidates.map((candidate) => ({
+        seed: candidate.seed,
         lambda: candidate.eigenvalue,
         residual: candidate.residual,
         iterations: candidate.iterations,
