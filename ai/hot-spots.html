@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="../styles.css?v=20261225b">
     <link rel="stylesheet" href="../hot-spots.css?v=20270102o">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102t" defer></script>
+    <script src="../hot-spots.js?v=20270102u" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -194,11 +194,11 @@
           <section class="lab-group" data-mode-only="drawing">
             <p class="lab-kicker">Drawing tools</p>
             <div class="lab-snap-row">
-              <label class="lab-check lab-snap-check" title="When on, new edges snap to horizontal, vertical, or parallel/perpendicular to the previous edge; after two right-angled edges in a polygon, the fourth corner can snap into a rectangle. Dragged vertices also snap to existing points, edges/curves, and directions; a quadrilateral vertex snapped onto an edge or another vertex can collapse to a triangle and still solve. Turn off for completely free placement and fine tweaks.">
+              <label class="lab-check lab-snap-check" title="When on, new edges snap to horizontal, vertical, or parallel/perpendicular to the previous edge; after two right-angled edges in a polygon, the fourth corner can snap into a rectangle. Dragged vertices highlight the snapped point, edge/curve, direction, or line between their neighbors; a quadrilateral vertex snapped to the line between its neighbors continues as a triangle. The solver always uses the boundary actually drawn. Turn off for completely free placement and fine tweaks.">
                 <input id="lab-snap" type="checkbox" checked aria-describedby="lab-snap-note">
                 <span>Snap while drawing/dragging</span>
               </label>
-              <p class="lab-note lab-snap-note" id="lab-snap-note">Applies to drawing and dragged points; a quadrilateral vertex snapped onto an edge is solved as a triangle. Turn off for freehand tweaks.</p>
+              <p class="lab-note lab-snap-note" id="lab-snap-note">Applies to drawing and dragged points, and highlights the snap target; a quadrilateral vertex snapped to the line between its neighbors is solved as a triangle. The solver always uses the actual boundary. Turn off for freehand tweaks.</p>
             </div>
             <div class="lab-tool-scroll" role="region" aria-label="Drawing tools" tabindex="0">
               <div class="lab-tool-group">

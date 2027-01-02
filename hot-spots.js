@@ -170,7 +170,7 @@
             `函数 y = ${first} 与 y = ${second} 在 x 从 ${min} 到 ${max} 的图像；两条曲线围出 ${count} 个闭合区域`,
         },
         tool: {
-          move: "拖点或整个图形，拖空白平移画板；拖动点时按吸附设置吸附到已有点、边或方向。热流模式下，点击场内添加热源。",
+          move: "拖点或整个图形，拖空白平移画板；拖动点时按吸附设置吸附到已有点、边或方向，吸附目标会高亮。四边形顶点吸到相邻两点连线时按三角形求解。热流模式下，点击场内添加热源。",
           point: "点击空白处加点；点击对象可让点留在该对象上。",
           segment: "依次点击两个点，把它们连成线段。",
           line: "点击两个点，作出过这两点的直线。",
@@ -211,6 +211,15 @@
           arcEnd: "圆弧：点击终点方向。",
           sectorStart: "扇形：点击起点。",
           sectorEnd: "扇形：点击终点方向。",
+        },
+        snap: {
+          point: "吸附到点",
+          edge: "吸附到边",
+          line: "吸附到线",
+          curve: "吸附到曲线",
+          direction: "吸附到方向",
+          completion: "吸附到直角",
+          triangle: "吸附：合并为三角形",
         },
         message: {
           polygonInvalid: "这个多边形自交或已经塌缩，不能作为区域。",
@@ -288,7 +297,7 @@
             `Graphs of y = ${first} and y = ${second} from x = ${min} to x = ${max}, enclosing ${count} closed region${count === 1 ? "" : "s"}`,
         },
         tool: {
-          move: "Drag a point or a whole shape, or drag empty space to pan; dragged points snap to existing points, edges, or directions when snapping is on. In heat mode, click the field to add a source.",
+          move: "Drag a point or a whole shape, or drag empty space to pan; dragged points snap to existing points, edges, or directions when snapping is on, and the target is highlighted. A quadrilateral vertex snapped to the line between its neighbors solves as a triangle. In heat mode, click the field to add a source.",
           point: "Click to add a point; click an object to keep it on that object.",
           segment: "Click two points to connect them with a segment.",
           line: "Click two points to draw the line through both.",
@@ -330,6 +339,15 @@
           arcEnd: "Arc: click the end direction.",
           sectorStart: "Sector: click the start point.",
           sectorEnd: "Sector: click the end direction.",
+        },
+        snap: {
+          point: "Snapped to point",
+          edge: "Snapped to edge",
+          line: "Snapped to line",
+          curve: "Snapped to curve",
+          direction: "Snapped to direction",
+          completion: "Snapped to right angle",
+          triangle: "Snapped: collapse to triangle",
         },
         message: {
           polygonInvalid: "That polygon crosses itself or has collapsed, so it cannot be a region.",
@@ -929,6 +947,19 @@
     const ox = point.x - (a.x + dx * t);
     const oy = point.y - (a.y + dy * t);
     return ox * ox + oy * oy;
+  }
+
+  function closestPointOnSegment(point, a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    if (lengthSquared <= 1e-30) return { x: a.x, y: a.y };
+    const t = clamp(
+      ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared,
+      0,
+      1
+    );
+    return { x: a.x + dx * t, y: a.y + dy * t };
   }
 
   function simplifyFunctionCurve(points, tolerance) {
@@ -1570,6 +1601,24 @@
     return null;
   }
 
+  function simplifiedStraightQuad(handles) {
+    if (handles.length !== 4) return null;
+    for (let i = 0; i < 4; i += 1) {
+      const previous = handles[(i + 3) % 4];
+      const current = handles[i];
+      const next = handles[(i + 1) % 4];
+      const incoming = { x: current.x - previous.x, y: current.y - previous.y };
+      const outgoing = { x: next.x - current.x, y: next.y - current.y };
+      const cross = incoming.x * outgoing.y - incoming.y * outgoing.x;
+      const dot = incoming.x * outgoing.x + incoming.y * outgoing.y;
+      if (Math.abs(cross) > 1e-9 || dot <= 0) continue;
+      if (!pointOnSegment(previous, next, current)) continue;
+      const remaining = handles.filter((_, index) => index !== i);
+      if (polygonIsValid(remaining)) return remaining;
+    }
+    return null;
+  }
+
   const GEOM_EPS = 1e-9;
 
   function finitePoint(point) {
@@ -2137,7 +2186,9 @@
       const points = polygonPointObjects(object);
       if (!points) return null;
       let boundary = points.map((point) => ({ x: point.x, y: point.y }));
-      if (polygonIsValid(boundary)) return boundary;
+      if (polygonIsValid(boundary)) {
+        return simplifiedStraightQuad(boundary) || boundary;
+      }
       const simplified = simplifiedDegenerateQuad(boundary);
       return simplified || null;
     }
@@ -4898,6 +4949,7 @@
     if (!state.mesh) {
       drawGeometry(overlayCtx);
       drawDraft(overlayCtx);
+      drawMoveSnap(overlayCtx);
       drawSelectionMarquee(overlayCtx);
       return;
     }
@@ -4956,6 +5008,7 @@
       }
     }
     drawDraft(overlayCtx);
+    drawMoveSnap(overlayCtx);
     drawSelectionMarquee(overlayCtx);
     overlayCtx.restore();
   }
@@ -5527,6 +5580,110 @@
       ctx.strokeStyle = rgba(colors.accent, 0.95);
       ctx.lineWidth = 1.25;
       ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawMoveSnap(ctx) {
+    const target = state.interaction && state.interaction.snapTarget;
+    if (!target || !colors) return;
+    const center = project(target.x, target.y);
+    if (!Number.isFinite(center.x) || !Number.isFinite(center.y)) return;
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    if (target.snap === "triangle" && target.triangle && target.triangle.length === 3) {
+      const triangle = target.triangle.map((point) => project(point.x, point.y));
+      ctx.beginPath();
+      polygonPath(ctx, triangle);
+      ctx.fillStyle = rgba(colors.accent, 0.07);
+      ctx.fill();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = rgba(colors.accent, 0.5);
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (target.chord && target.chord.length === 2) {
+        const a = project(target.chord[0].x, target.chord[0].y);
+        const b = project(target.chord[1].x, target.chord[1].y);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = rgba(colors.accent, 0.95);
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+    } else if (target.snap === "curve" && target.ref != null) {
+      const path = pathFromRef(target.ref);
+      if (path) {
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = rgba(colors.accent, 0.9);
+        ctx.lineWidth = 2.4;
+        if (path.kind === "edge") {
+          const a = project(path.a.x, path.a.y);
+          const b = project(path.b.x, path.b.y);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        } else if (path.kind === "line") {
+          drawDraftInfiniteLine(ctx, path.px, path.py, path.dx, path.dy);
+        } else if (path.kind === "circle") {
+          const c = project(path.cx, path.cy);
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, Math.max(0.1, path.r * view.scale), 0, TAU);
+          ctx.stroke();
+        } else if (path.kind === "arc" || path.kind === "sector") {
+          ctx.beginPath();
+          arcPath(ctx, path, false);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+    } else if (target.snap === "completion" && target.guides) {
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = rgba(colors.accent, 0.65);
+      ctx.lineWidth = 1.6;
+      for (const guide of target.guides) {
+        const point = project(guide.x, guide.y);
+        ctx.beginPath();
+        ctx.moveTo(center.x, center.y);
+        ctx.lineTo(point.x, point.y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    } else if (
+      target.snap === "direction" &&
+      target.anchor &&
+      target.direction
+    ) {
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = rgba(colors.accent, 0.8);
+      ctx.lineWidth = 1.8;
+      drawDraftInfiniteLine(
+        ctx,
+        target.anchor.x,
+        target.anchor.y,
+        target.direction.x,
+        target.direction.y
+      );
+      ctx.setLineDash([]);
+    }
+
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, 10, 0, TAU);
+    ctx.fillStyle = rgba(colors.accent, 0.12);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, 6.5, 0, TAU);
+    ctx.strokeStyle = rgba(colors.accent, 0.98);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const label = target.label ? STR.snap[target.label] : "";
+    if (label) {
+      drawExtremeLabel(ctx, center.x, center.y, label, colors.accent, []);
     }
     ctx.restore();
   }
@@ -7314,7 +7471,47 @@
     ) {
       return null;
     }
-    return { x: a.x + b.x - corner.x, y: a.y + b.y - corner.y };
+    return {
+      x: a.x + b.x - corner.x,
+      y: a.y + b.y - corner.y,
+      guides: [
+        { x: a.x, y: a.y },
+        { x: b.x, y: b.y },
+      ],
+    };
+  }
+
+  function moveTriangleTarget(polygon, index, sx, sy, padding) {
+    if (!polygon || polygon.points.length !== 4) return null;
+    const points = polygonPointObjects(polygon);
+    if (!points) return null;
+    const previous = points[(index + 3) % 4];
+    const next = points[(index + 1) % 4];
+    const distance = screenSegmentDistance(sx, sy, previous, next);
+    if (distance > padding) return null;
+    const chordLength = Math.hypot(next.x - previous.x, next.y - previous.y);
+    if (chordLength < GEOM_EPS) return null;
+    const target = closestPointOnSegment(
+      screenToWorld(sx, sy),
+      previous,
+      next
+    );
+    return {
+      x: target.x,
+      y: target.y,
+      snap: "triangle",
+      label: "triangle",
+      distance,
+      chord: [
+        { x: previous.x, y: previous.y },
+        { x: next.x, y: next.y },
+      ],
+      triangle: [
+        points[(index + 1) % 4],
+        points[(index + 2) % 4],
+        points[(index + 3) % 4],
+      ].map((point) => ({ x: point.x, y: point.y })),
+    };
   }
 
   function moveDirectionTarget(polygon, index, pointer) {
@@ -7358,6 +7555,9 @@
       x: best.anchor.x + best.candidate.x * along,
       y: best.anchor.y + best.candidate.y * along,
       snap: "direction",
+      label: "direction",
+      anchor: { x: best.anchor.x, y: best.anchor.y },
+      direction: { x: best.candidate.x, y: best.candidate.y },
     };
   }
 
@@ -7374,8 +7574,23 @@
       context
     );
     if (pointTarget) {
-      return { x: pointTarget.object.x, y: pointTarget.object.y, snap: "point" };
+      return {
+        x: pointTarget.object.x,
+        y: pointTarget.object.y,
+        snap: "point",
+        label: "point",
+        pointId: pointTarget.object.id,
+      };
     }
+    const chordTarget = context
+      ? moveTriangleTarget(
+          context.polygon,
+          context.index,
+          sx,
+          sy,
+          padding
+        )
+      : null;
     const curveTarget = findMoveCurveTarget(
       sx,
       sy,
@@ -7383,13 +7598,33 @@
       closure,
       context
     );
+    if (
+      chordTarget &&
+      (!curveTarget || chordTarget.distance <= curveTarget.distance)
+    ) {
+      return chordTarget;
+    }
     if (curveTarget) {
       const path = pathFromRef(curveTarget.ref);
       if (path) {
         const world = screenToWorld(sx, sy);
         const parameter = pathParameterFromPoint(path, world.x, world.y);
         const snapped = parameter === null ? null : pointFromPath(path, parameter);
-        if (snapped) return { x: snapped.x, y: snapped.y, snap: "curve" };
+        if (snapped) {
+          return {
+            x: snapped.x,
+            y: snapped.y,
+            snap: "curve",
+            label:
+              curveTarget.kind === "edge"
+                ? "edge"
+                : curveTarget.kind === "line"
+                  ? "line"
+                  : "curve",
+            ref: curveTarget.ref,
+            curveKind: curveTarget.kind,
+          };
+        }
       }
     }
     if (context && context.polygon.points.length === 4) {
@@ -7397,7 +7632,13 @@
       if (target) {
         const screen = project(target.x, target.y);
         if (Math.hypot(sx - screen.x, sy - screen.y) <= padding + 6) {
-          return { x: target.x, y: target.y, snap: "completion" };
+          return {
+            x: target.x,
+            y: target.y,
+            snap: "completion",
+            label: "completion",
+            guides: target.guides,
+          };
         }
       }
     }
@@ -7427,11 +7668,13 @@
     if (object.kind === "free") {
       const snapped = snapMovePoint(object, sx, sy, interaction.snapPadding || 10);
       interaction.snap = snapped ? snapped.snap : null;
+      interaction.snapTarget = snapped || null;
       const target = snapped || world;
       object.x = target.x;
       object.y = target.y;
     } else {
       interaction.snap = null;
+      interaction.snapTarget = null;
       const path = pathFromRef(object.ref);
       if (!path) return false;
       const param = pathParameterFromPoint(path, world.x, world.y);
@@ -7450,6 +7693,8 @@
       if (previous.param !== undefined) object.param = previous.param;
       else delete object.param;
       evaluateAllObjects();
+      interaction.snap = null;
+      interaction.snapTarget = null;
       return false;
     }
     syncActiveRegion({ preview: true });
@@ -7564,6 +7809,8 @@
           startY: point.y,
           snapPadding: touch ? 17 : 10,
           moved: false,
+          snap: null,
+          snapTarget: null,
           before: sceneSnapshot(),
         };
         dom.overlay.setPointerCapture?.(event.pointerId);

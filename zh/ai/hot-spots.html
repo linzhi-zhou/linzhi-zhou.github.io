@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
     <link rel="stylesheet" href="../../hot-spots.css?v=20270102o">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102t" defer></script>
+    <script src="../../hot-spots.js?v=20270102u" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -191,11 +191,11 @@
           <section class="lab-group" data-mode-only="drawing">
             <p class="lab-kicker">绘制工具</p>
             <div class="lab-snap-row">
-              <label class="lab-check lab-snap-check" title="开启时，绘制新边会吸附水平、竖直或上一条边的平行/垂直方向，多边形前两条边成直角时，第四角可吸附成矩形。拖动顶点时也会吸附到已有点、边/曲线和方向；四边形顶点吸到边上或另一顶点时可退化为三角形继续求解。关闭后，新点和拖动都完全自由，便于微调。">
+              <label class="lab-check lab-snap-check" title="开启时，绘制新边会吸附水平、竖直或上一条边的平行/垂直方向，多边形前两条边成直角时，第四角可吸附成矩形。拖动顶点时会高亮吸附点、边/曲线、方向或相邻两点连线；四边形顶点吸到相邻两点连线时按三角形继续求解；求解始终使用实际画出的边界。关闭后，新点和拖动都完全自由，便于微调。">
                 <input id="lab-snap" type="checkbox" checked aria-describedby="lab-snap-note">
                 <span>绘制与拖点吸附</span>
               </label>
-              <p class="lab-note lab-snap-note" id="lab-snap-note">绘制和拖点均可吸附；四边形顶点吸到边上会按三角形继续求解。关闭后可自由微调。</p>
+              <p class="lab-note lab-snap-note" id="lab-snap-note">绘制和拖点均可吸附，吸附目标会高亮；四边形顶点吸到相邻两点的连线时，会按三角形继续求解。求解始终按实际画出的边界计算。关闭后可自由微调。</p>
             </div>
             <div class="lab-tool-scroll" role="region" aria-label="绘制工具" tabindex="0">
               <div class="lab-tool-group">
