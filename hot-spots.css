@@ -113,10 +113,91 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   border: 1px solid var(--border);
   border-radius: 9px;
   background: var(--background-soft);
+}
+
+.lab-quickbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background-soft);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+}
+
+.lab-quickbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+.lab-quickbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lab-quickbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.lab-quick-tool {
+  flex: 0 0 auto;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.lab-quick-tool .lab-tool-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.lab-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 11px;
+}
+
+.lab-context .lab-hint {
+  display: block;
+  position: static;
+  z-index: auto;
+  flex: 1 1 300px;
+  min-width: 0;
+  max-width: none;
+  padding: 8px 10px;
+  border: 1px solid var(--lab-chip-border);
+  border-left: 3px solid var(--accent);
+  border-radius: 7px;
+  background: var(--lab-chip);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.lab-context .lab-sides-row {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.lab-context .lab-button-row {
+  flex: 0 0 auto;
+  margin-top: 0;
 }
 
 .lab-tab {
@@ -185,8 +266,7 @@
   outline-offset: -3px;
 }
 
-.lab-equation,
-.lab-hint {
+.lab-equation {
   position: absolute;
   z-index: 3;
   pointer-events: none;
@@ -210,14 +290,6 @@
 
 .lab-equation sub {
   font-size: 0.72em;
-}
-
-.lab-hint {
-  left: 14px;
-  bottom: 12px;
-  padding: 5px 8px;
-  color: var(--text-muted);
-  font-size: 11px;
 }
 
 .lab-readout {
@@ -798,6 +870,16 @@
     padding: 12px 12px 14px;
   }
 
+  .lab-quickbar {
+    gap: 4px;
+    padding: 4px 5px;
+  }
+
+  .lab-quick-tool {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+
   .lab-stage {
     aspect-ratio: 1 / 1;
   }
@@ -870,11 +952,9 @@
     font-size: 10.5px;
   }
 
-  .lab-hint {
-    right: 9px;
-    bottom: 9px;
-    left: 9px;
-    font-size: 10px;
+  .lab-context .lab-hint {
+    flex-basis: 100%;
+    font-size: 11.5px;
   }
 
   .lab-legend {

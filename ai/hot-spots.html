@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>The Hot Spots Lab · Linzhi Zhou</title>
-    <meta name="description" content="An AI-generated geometry lab: construct points, lines, polygons, circles, arcs and sectors, then solve a Neumann eigenproblem and the heat equation and look for nodal lines and critical points.">
+    <meta name="description" content="An AI-generated geometry lab: draw segments, lines, polygons, circles, arcs and sectors, divide angles into equal parts, then explore heat-flow nodal lines and critical points.">
     <meta name="author" content="Linzhi Zhou">
     <link rel="canonical" href="https://linzhi-zhou.github.io/ai/hot-spots.html">
     <link rel="alternate" hreflang="zh-CN" href="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
     <meta property="og:title" content="The Hot Spots Lab · Linzhi Zhou">
-    <meta property="og:description" content="Build a planar region from points, lines, polygons, circles, arcs and sectors, solve the heat equation, and watch where the hot and cold spots go.">
+    <meta property="og:description" content="Connect points with segments or lines, build a planar region, divide angles into equal parts, solve the heat equation, and watch where the hot and cold spots go.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://linzhi-zhou.github.io/ai/hot-spots.html">
     <link rel="icon" type="image/jpeg" href="../profile.jpg">
@@ -18,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../hot-spots.css?v=20270102f">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270102h">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102h" defer></script>
+    <script src="../hot-spots.js?v=20270102i" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -52,9 +52,9 @@
         <p class="lab-eyebrow">AI-assisted mathematical experiment</p>
         <h1 class="lab-title">The Hot Spots Lab</h1>
         <p class="lab-lede">
-          Build a planar region with points, lines, polygons, circles, arcs and sectors, then solve for
-          its slowest heat mode. Watch where the hottest and coldest points choose to live—and whether
-          they stay on the boundary.
+          Build a planar region with points, segments, lines, polygons, circles, arcs and sectors, then
+          solve for its slowest heat mode. Watch where the hottest and coldest points choose to
+          live—and whether they stay on the boundary.
         </p>
       </header>
 
@@ -65,6 +65,24 @@
             <button class="lab-tab" type="button" data-field="heat" aria-pressed="false">Heat flow</button>
           </div>
 
+          <div class="lab-quickbar" id="lab-quickbar" role="group" aria-label="Quick drawing tools"></div>
+
+          <div class="lab-context" id="lab-context">
+            <div class="lab-hint" id="lab-hint">Click points in order; click the first point or press Enter to close.</div>
+            <div class="lab-sides-row" id="lab-sides-row" hidden>
+              <label for="lab-sides">Sides</label>
+              <input id="lab-sides" type="number" min="3" max="64" step="1" value="6" inputmode="numeric">
+            </div>
+            <div class="lab-sides-row" id="lab-angle-parts-row" hidden>
+              <label for="lab-angle-parts">Parts (n)</label>
+              <input id="lab-angle-parts" type="number" min="2" max="32" step="1" value="2" inputmode="numeric">
+            </div>
+            <div class="lab-button-row" id="lab-draw-tools" hidden>
+              <button class="lab-btn" id="lab-finish-shape" type="button" disabled>Finish</button>
+              <button class="lab-btn" id="lab-cancel-shape" type="button" disabled>Cancel</button>
+            </div>
+          </div>
+
           <div class="lab-stage" id="lab-stage">
             <canvas class="lab-canvas" id="lab-field" aria-hidden="true"></canvas>
             <canvas
@@ -72,10 +90,9 @@
               id="lab-overlay"
               tabindex="0"
               role="img"
-              aria-label="Interactive geometry workspace and temperature field. Construct points, lines, polygons, circles, arcs and sectors; drag movable points to reshape the active closed region."
+              aria-label="Interactive geometry workspace and temperature field. Construct points, segments, lines, polygons, circles, arcs and sectors; drag movable points to reshape the active closed region."
             ></canvas>
             <div class="lab-equation" id="lab-equation" hidden>−Δu = λ₁u · ∂ₙu = 0</div>
-            <div class="lab-hint" id="lab-hint">Click points in order; click the first point or press Enter to close.</div>
           </div>
 
           <div class="lab-readout" aria-live="polite">
@@ -132,6 +149,22 @@
                     </svg>
                     <span>Add point</span>
                   </button>
+                  <button class="lab-tool" id="lab-tool-segment" type="button" data-tool="segment" aria-pressed="false" title="Connect two points with a line segment">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M6 23.5 25 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle cx="6" cy="23.5" r="2.3" fill="currentColor"/>
+                      <circle cx="25" cy="9" r="2.3" fill="currentColor"/>
+                    </svg>
+                    <span>Segment</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-line" type="button" data-tool="line" aria-pressed="false" title="Draw the line through two points">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M3 25.5 29 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle cx="10" cy="20.8" r="2.1" fill="currentColor"/>
+                      <circle cx="22" cy="11.5" r="2.1" fill="currentColor"/>
+                    </svg>
+                    <span>Line</span>
+                  </button>
                   <button class="lab-tool" id="lab-tool-select" type="button" data-tool="select" aria-pressed="false" title="Select an object">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M4.5 5.5h17v17h-17z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.8 2.8"/>
@@ -153,12 +186,12 @@
                     </svg>
                     <span>Undo</span>
                   </button>
-                  <button class="lab-tool" id="lab-redo" type="button" title="Restore the last undone step" disabled>
+                  <button class="lab-tool" id="lab-redo" type="button" title="Redo (Ctrl+Y or Shift+Z)" disabled>
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M24 12H12.5a7 7 0 0 0 0 14H20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                       <path d="m20 7.5 5 4.5-5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    <span>Restore</span>
+                    <span>Redo</span>
                   </button>
                 </div>
               </div>
@@ -190,7 +223,7 @@
                     </svg>
                     <span>Parallel line</span>
                   </button>
-                  <button class="lab-tool" id="lab-tool-perp-bisector" type="button" data-tool="perp-bisector" aria-pressed="false" title="Perpendicular bisector of two points or a polygon edge">
+                  <button class="lab-tool" id="lab-tool-perp-bisector" type="button" data-tool="perp-bisector" aria-pressed="false" title="Perpendicular bisector of two points, a segment or a polygon edge">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M7 22 25 15M12.7 10 19.3 27" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                       <circle cx="7" cy="22" r="2" fill="currentColor"/>
@@ -199,12 +232,12 @@
                     </svg>
                     <span>Perpendicular bisector</span>
                   </button>
-                  <button class="lab-tool" id="lab-tool-angle-bisector" type="button" data-tool="angle-bisector" aria-pressed="false" title="Angle bisector from three points or two lines">
+                  <button class="lab-tool" id="lab-tool-angle-bisector" type="button" data-tool="angle-bisector" aria-pressed="false" title="Divide an angle into equal parts with three points (the middle one is the vertex); two lines give the bisector">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M7 25V7M7 25h20M7 25l12.4-12.4M7 14a11 11 0 0 1 11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                       <circle cx="7" cy="25" r="2.1" fill="currentColor"/>
                     </svg>
-                    <span>Angle bisector</span>
+                    <span>Divide angle</span>
                   </button>
                   <button class="lab-tool" id="lab-tool-tangents" type="button" data-tool="tangents" aria-pressed="false" title="Tangents from a point to a circle, arc or sector">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
@@ -271,15 +304,7 @@
                 </div>
               </div>
             </div>
-            <div class="lab-sides-row" id="lab-sides-row" hidden>
-              <label for="lab-sides">Sides</label>
-              <input id="lab-sides" type="number" min="3" max="64" step="1" value="6" inputmode="numeric">
-            </div>
-            <div class="lab-button-row" id="lab-draw-tools" hidden>
-              <button class="lab-btn" id="lab-finish-shape" type="button" disabled>Finish</button>
-              <button class="lab-btn" id="lab-cancel-shape" type="button" disabled>Cancel</button>
-            </div>
-            <p class="lab-note lab-domain-note">Build with free points, points on objects, lines, polygon edges, circles, arcs and sectors. Any simple closed polygon, circle or sector can be the heat region; curved edges are meshed numerically. A newly completed closed shape, or a single closed shape selected with Select objects, becomes the active region; only one simple region is solved at a time. Lines and arcs are construction elements.</p>
+            <p class="lab-note lab-domain-note">Build with free points, points on objects, segments, lines, polygon edges, circles, arcs and sectors. Any simple closed polygon, circle or sector can be the heat region; curved edges are meshed numerically. A newly completed closed shape, or a single closed shape selected with Select objects, becomes the active region; only one simple region is solved at a time. Segments, lines and arcs are construction elements.</p>
           </section>
 
           <section class="lab-group">

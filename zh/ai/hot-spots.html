@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>热点实验室 · 周麟之</title>
-    <meta name="description" content="一个 AI 生成的几何作图实验室：用点、直线、多边形、圆、圆弧与扇形作图，求解 Neumann 特征值与热方程，观察热点、节线与临界点。">
+    <meta name="description" content="一个 AI 生成的几何作图实验室：用点、线段、直线、多边形、圆、圆弧与扇形作图，可把角 n 等分；求解 Neumann 特征值与热方程，观察热点、节线与临界点。">
     <meta name="author" content="周麟之">
     <link rel="canonical" href="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
     <link rel="alternate" hreflang="en" href="https://linzhi-zhou.github.io/ai/hot-spots.html">
     <meta property="og:title" content="热点实验室 · 周麟之">
-    <meta property="og:description" content="用点、直线、多边形、圆、圆弧和扇形构造一个平面区域，解热方程，观察最热点与最冷点往哪里迁移。">
+    <meta property="og:description" content="用点、线段、直线、多边形、圆、圆弧和扇形构造一个平面区域，也可把角 n 等分；解热方程，观察最热点与最冷点往哪里迁移。">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://linzhi-zhou.github.io/zh/ai/hot-spots.html">
     <meta property="og:locale" content="zh_CN">
@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../../hot-spots.css?v=20270102f">
+    <link rel="stylesheet" href="../../hot-spots.css?v=20270102h">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102h" defer></script>
+    <script src="../../hot-spots.js?v=20270102i" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -52,7 +52,7 @@
       <header class="lab-hero">
         <p class="lab-eyebrow">AI 辅助的数学实验</p>
         <h1 class="lab-title">热点实验室</h1>
-        <p class="lab-lede">用点、直线、多边形、圆、圆弧和扇形构造一个平面区域，再求解它最慢的热模式。看看最热与最冷的点究竟留在边界上，还是躲进了内部。</p>
+        <p class="lab-lede">用点、线段、直线、多边形、圆、圆弧和扇形构造一个平面区域，再求解它最慢的热模式。看看最热与最冷的点究竟留在边界上，还是躲进了内部。</p>
       </header>
 
       <section class="lab-card" aria-labelledby="lab-controls-title">
@@ -62,6 +62,24 @@
             <button class="lab-tab" type="button" data-field="heat" aria-pressed="false">热流</button>
           </div>
 
+          <div class="lab-quickbar" id="lab-quickbar" role="group" aria-label="常用绘图工具"></div>
+
+          <div class="lab-context" id="lab-context">
+            <div class="lab-hint" id="lab-hint">依次点击各个顶点；点第一个顶点或按 Enter 闭合。</div>
+            <div class="lab-sides-row" id="lab-sides-row" hidden>
+              <label for="lab-sides">边数</label>
+              <input id="lab-sides" type="number" min="3" max="64" step="1" value="6" inputmode="numeric">
+            </div>
+            <div class="lab-sides-row" id="lab-angle-parts-row" hidden>
+              <label for="lab-angle-parts">n 等份</label>
+              <input id="lab-angle-parts" type="number" min="2" max="32" step="1" value="2" inputmode="numeric">
+            </div>
+            <div class="lab-button-row" id="lab-draw-tools" hidden>
+              <button class="lab-btn" id="lab-finish-shape" type="button" disabled>完成</button>
+              <button class="lab-btn" id="lab-cancel-shape" type="button" disabled>取消</button>
+            </div>
+          </div>
+
           <div class="lab-stage" id="lab-stage">
             <canvas class="lab-canvas" id="lab-field" aria-hidden="true"></canvas>
             <canvas
@@ -69,10 +87,9 @@
               id="lab-overlay"
               tabindex="0"
               role="img"
-              aria-label="可交互的几何作图工作区与温度场。可构造点、直线、多边形、圆、圆弧和扇形；拖动可移动的点改变当前闭合区域。"
+              aria-label="可交互的几何作图工作区与温度场。可构造点、线段、直线、多边形、圆、圆弧和扇形；拖动可移动的点改变当前闭合区域。"
             ></canvas>
             <div class="lab-equation" id="lab-equation" hidden>−Δu = λ₁u · ∂ₙu = 0</div>
-            <div class="lab-hint" id="lab-hint">依次点击各个顶点；点第一个顶点或按 Enter 闭合。</div>
           </div>
 
           <div class="lab-readout" aria-live="polite">
@@ -129,6 +146,22 @@
                     </svg>
                     <span>加点</span>
                   </button>
+                  <button class="lab-tool" id="lab-tool-segment" type="button" data-tool="segment" aria-pressed="false" title="连接两点，画出线段">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M6 23.5 25 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle cx="6" cy="23.5" r="2.3" fill="currentColor"/>
+                      <circle cx="25" cy="9" r="2.3" fill="currentColor"/>
+                    </svg>
+                    <span>线段</span>
+                  </button>
+                  <button class="lab-tool" id="lab-tool-line" type="button" data-tool="line" aria-pressed="false" title="过两点作直线">
+                    <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                      <path d="M3 25.5 29 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <circle cx="10" cy="20.8" r="2.1" fill="currentColor"/>
+                      <circle cx="22" cy="11.5" r="2.1" fill="currentColor"/>
+                    </svg>
+                    <span>直线</span>
+                  </button>
                   <button class="lab-tool" id="lab-tool-select" type="button" data-tool="select" aria-pressed="false" title="选取一个对象">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M4.5 5.5h17v17h-17z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.8 2.8"/>
@@ -150,12 +183,12 @@
                     </svg>
                     <span>撤销</span>
                   </button>
-                  <button class="lab-tool" id="lab-redo" type="button" title="恢复刚刚撤销的步骤" disabled>
+                  <button class="lab-tool" id="lab-redo" type="button" title="重做（Ctrl+Y 或 Shift+Z）" disabled>
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M24 12H12.5a7 7 0 0 0 0 14H20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                       <path d="m20 7.5 5 4.5-5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    <span>恢复</span>
+                    <span>重做</span>
                   </button>
                 </div>
               </div>
@@ -187,7 +220,7 @@
                     </svg>
                     <span>平行线</span>
                   </button>
-                  <button class="lab-tool" id="lab-tool-perp-bisector" type="button" data-tool="perp-bisector" aria-pressed="false" title="两点或多边形边的垂直平分线">
+                  <button class="lab-tool" id="lab-tool-perp-bisector" type="button" data-tool="perp-bisector" aria-pressed="false" title="两点、线段或多边形边的垂直平分线">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M7 22 25 15M12.7 10 19.3 27" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                       <circle cx="7" cy="22" r="2" fill="currentColor"/>
@@ -196,12 +229,12 @@
                     </svg>
                     <span>垂直平分线</span>
                   </button>
-                  <button class="lab-tool" id="lab-tool-angle-bisector" type="button" data-tool="angle-bisector" aria-pressed="false" title="由三点或两条直线作角平分线">
+                  <button class="lab-tool" id="lab-tool-angle-bisector" type="button" data-tool="angle-bisector" aria-pressed="false" title="用三点（中间点为顶点）将角分成若干等份；两条直线可作角平分线">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M7 25V7M7 25h20M7 25l12.4-12.4M7 14a11 11 0 0 1 11 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                       <circle cx="7" cy="25" r="2.1" fill="currentColor"/>
                     </svg>
-                    <span>角平分线</span>
+                    <span>等分角</span>
                   </button>
                   <button class="lab-tool" id="lab-tool-tangents" type="button" data-tool="tangents" aria-pressed="false" title="过一点作圆、圆弧或扇形的切线">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
@@ -268,15 +301,7 @@
                 </div>
               </div>
             </div>
-            <div class="lab-sides-row" id="lab-sides-row" hidden>
-              <label for="lab-sides">边数</label>
-              <input id="lab-sides" type="number" min="3" max="64" step="1" value="6" inputmode="numeric">
-            </div>
-            <div class="lab-button-row" id="lab-draw-tools" hidden>
-              <button class="lab-btn" id="lab-finish-shape" type="button" disabled>完成</button>
-              <button class="lab-btn" id="lab-cancel-shape" type="button" disabled>取消</button>
-            </div>
-            <p class="lab-note lab-domain-note">用自由点、对象上的点、直线、多边形边、圆、圆弧和扇形来作图。任意简单闭合的多边形、圆或扇形都能作为求解区域；曲线边界用数值网格逼近。新完成的闭合图形，或用“选取对象”单独选中的闭合图形，会成为当前区域；一次只求解一个简单区域。直线和圆弧是辅助作图元素。</p>
+            <p class="lab-note lab-domain-note">用自由点、对象上的点、线段、直线、多边形边、圆、圆弧和扇形来作图。任意简单闭合的多边形、圆或扇形都能作为求解区域；曲线边界用数值网格逼近。新完成的闭合图形，或用“选取对象”单独选中的闭合图形，会成为当前区域；一次只求解一个简单区域。线段、直线和圆弧是辅助作图元素。</p>
           </section>
 
           <section class="lab-group">

@@ -18,10 +18,13 @@
     verdict: $("lab-verdict"),
     tabs: Array.from(document.querySelectorAll(".lab-tab")),
     toolButtons: Array.from(document.querySelectorAll("[data-tool]")),
+    quickbar: $("lab-quickbar"),
     undo: $("lab-undo"),
     redo: $("lab-redo"),
     sidesRow: $("lab-sides-row"),
     sides: $("lab-sides"),
+    anglePartsRow: $("lab-angle-parts-row"),
+    angleParts: $("lab-angle-parts"),
     drawTools: $("lab-draw-tools"),
     finishShape: $("lab-finish-shape"),
     cancelShape: $("lab-cancel-shape"),
@@ -41,6 +44,8 @@
   const TAU = Math.PI * 2;
   const RINGS = 14;
   const MAX_VERTICES = 64;
+  const MAX_ANGLE_PARTS = 32;
+  const QUICK_TOOLS = ["move", "segment", "line", "angle-bisector", "point", "polygon", "circle"];
   const MESH_TARGET_VERTICES = 560;
   const EIGEN_SHIFT = 1;
   const HEAT_DT = 0.012;
@@ -84,13 +89,15 @@
         tool: {
           move: "拖动点。热流模式下，点击场内添加热源。",
           point: "点击空白处加点；点击对象可让点留在该对象上。",
+          segment: "依次点击两个点，把它们连成线段。",
+          line: "点击两个点，作出过这两点的直线。",
           select: "点击一个对象来选取。选中的闭合图形会成为求解区域。",
           delete: "点击一个对象，删除它以及依赖它的对象。",
-          midpoint: "点击两个点、一条多边形边，或一个圆、圆弧、扇形。",
-          perpendicular: "先点击直线或边，再点击一个点。",
-          parallel: "先点击直线或边，再点击一个点。",
-          "perp-bisector": "点击两个点或一条多边形边。",
-          "angle-bisector": "点击三个点（中间那个是顶点），或点击两条直线。",
+          midpoint: "点击两个点、一条线段、多边形边，或一个圆、圆弧、扇形。",
+          perpendicular: "先点击直线、线段或边，再点击一个点。",
+          parallel: "先点击直线、线段或边，再点击一个点。",
+          "perp-bisector": "点击两个点、一条线段或一条多边形边。",
+          "angle-bisector": "三个点定角（中间是顶点），设置 n 等份；两条直线可作角平分线。",
           tangents: "点击一个点，以及一个圆、圆弧或扇形。",
           polygon: "依次点击各个顶点；点第一个顶点或按 Enter 闭合。",
           "regular-polygon": "点击两个相邻顶点，完成正多边形。",
@@ -99,15 +106,17 @@
           sector: "点击圆心、起点，再点击终点方向。",
         },
         step: {
+          segmentSecond: "线段：点击第二个点。",
+          lineSecond: "直线：点击第二个点。",
           midpointSecond: "中点：点击第二个点。",
           perpendicularPoint: "垂线：点击点。",
           perpendicularBase: "垂线：点击直线或边。",
           parallelPoint: "平行线：点击点。",
           parallelBase: "平行线：点击直线或边。",
           perpBisectorSecond: "垂直平分线：点击第二个点。",
-          angleVertex: "角平分线：点击顶点。",
-          angleThird: "角平分线：点击第三个点。",
-          angleSecondLine: "角平分线：点击第二条直线。",
+          angleVertex: "等分角：点击顶点。",
+          angleThird: "等分角：点击第三个点。",
+          angleSecondLine: "等分角：点击第二条直线。",
           tangentsPoint: "切线：点击这个点。",
           tangentsCircle: "切线：点击一个圆、圆弧或扇形。",
           polygonMore: (count) => `已有 ${count} 个顶点；继续点击，或点击第一个顶点闭合。`,
@@ -131,6 +140,8 @@
           needThreePoints: "需要三个点。",
           polygonNeedThree: "多边形至少需要三个点。",
           sidesInvalid: "请输入 3 到 64 之间的整数边数。",
+          anglePartsInvalid: "请输入 2 到 32 之间的整数份数。",
+          angleNeedPoints: "要分成三份或更多，请用三个点开始。",
           pointExists: "这里已经有一个点。",
           centerSelected: "圆心已经是一个点；已将它高亮。",
           arcDegenerate: "换一个终点方向。",
@@ -166,13 +177,15 @@
         tool: {
           move: "Drag a point. In heat mode, click the field to add a source.",
           point: "Click to add a point; click an object to keep it on that object.",
+          segment: "Click two points to connect them with a segment.",
+          line: "Click two points to draw the line through both.",
           select: "Click an object to select it. A closed shape becomes the hot-spot region.",
           delete: "Click an object to delete it and the objects built from it.",
-          midpoint: "Click two points, a polygon edge, or a circle, arc or sector.",
-          perpendicular: "Click a line or edge, then a point.",
-          parallel: "Click a line or edge, then a point.",
-          "perp-bisector": "Click two points or a polygon edge.",
-          "angle-bisector": "Click three points (the middle one is the vertex), or two lines.",
+          midpoint: "Click two points, a segment, polygon edge, or a circle, arc or sector.",
+          perpendicular: "Click a line, segment or edge, then a point.",
+          parallel: "Click a line, segment or edge, then a point.",
+          "perp-bisector": "Click two points, a segment or a polygon edge.",
+          "angle-bisector": "Three points (middle is the vertex) divide the angle into Parts (n); two lines give the bisector.",
           tangents: "Click a point and a circle, arc or sector.",
           polygon: "Click points in order; click the first point or press Enter to close.",
           "regular-polygon": "Click two adjacent vertices for a regular polygon.",
@@ -181,15 +194,17 @@
           sector: "Click the center, a start point, then an end direction.",
         },
         step: {
+          segmentSecond: "Segment: click the second point.",
+          lineSecond: "Line: click the second point.",
           midpointSecond: "Midpoint: click the second point.",
           perpendicularPoint: "Perpendicular: click the point.",
           perpendicularBase: "Perpendicular: click the line or edge.",
           parallelPoint: "Parallel: click the point.",
           parallelBase: "Parallel: click the line or edge.",
           perpBisectorSecond: "Perpendicular bisector: click the second point.",
-          angleVertex: "Angle bisector: click the vertex.",
-          angleThird: "Angle bisector: click the third point.",
-          angleSecondLine: "Angle bisector: click the second line.",
+          angleVertex: "Divide angle: click the vertex.",
+          angleThird: "Divide angle: click the third point.",
+          angleSecondLine: "Divide angle: click the second line.",
           tangentsPoint: "Tangents: click the point.",
           tangentsCircle: "Tangents: click a circle, arc or sector.",
           polygonMore: (count) =>
@@ -214,6 +229,8 @@
           needThreePoints: "Three points are needed.",
           polygonNeedThree: "A polygon needs at least three points.",
           sidesInvalid: "Choose a whole number of sides from 3 to 64.",
+          anglePartsInvalid: "Choose a whole number of parts from 2 to 32.",
+          angleNeedPoints: "Use three points to divide an angle into more than two parts.",
           pointExists: "A point is already there.",
           centerSelected: "The center is already a point; it is highlighted.",
           arcDegenerate: "Choose a different end direction.",
@@ -234,6 +251,7 @@
     draft: null,
     selection: null,
     regularSides: 6,
+    angleParts: 2,
     undoStack: [],
     redoStack: [],
     editMessage: "",
@@ -577,6 +595,21 @@
     if (!object || object.type !== "line" || !object.valid) return null;
     const direction = unitVector(object.dx, object.dy);
     if (!direction || !Number.isFinite(object.px) || !Number.isFinite(object.py)) return null;
+    if (object.kind === "segment") {
+      const a = byId.get(object.a);
+      const b = byId.get(object.b);
+      if (!a || !b || !a.valid || !b.valid) return null;
+      return {
+        px: a.x,
+        py: a.y,
+        dx: direction.x,
+        dy: direction.y,
+        a,
+        b,
+        kind: "segment",
+        object,
+      };
+    }
     return {
       px: object.px,
       py: object.py,
@@ -603,7 +636,7 @@
   function pathFromRef(ref) {
     const line = lineFromRef(ref);
     if (line) {
-      return line.kind === "edge"
+      return line.kind === "edge" || line.kind === "segment"
         ? { kind: "edge", px: line.px, py: line.py, dx: line.dx, dy: line.dy, a: line.a, b: line.b }
         : { kind: "line", px: line.px, py: line.py, dx: line.dx, dy: line.dy };
     }
@@ -715,6 +748,17 @@
         object.valid = true;
         return;
       }
+      if (Number.isFinite(object.ref)) {
+        const segment = byId.get(object.ref);
+        if (!segment || segment.type !== "line" || segment.kind !== "segment" || !segment.valid) return;
+        const a = byId.get(segment.a);
+        const b = byId.get(segment.b);
+        if (!a || !b || !a.valid || !b.valid) return;
+        object.x = (a.x + b.x) / 2;
+        object.y = (a.y + b.y) / 2;
+        object.valid = true;
+        return;
+      }
       const a = byId.get(object.a);
       const b = byId.get(object.b);
       if (!a || !b || !a.valid || !b.valid) return;
@@ -757,6 +801,19 @@
 
   function evaluateLine(object) {
     object.valid = false;
+    if (object.kind === "two-points" || object.kind === "segment") {
+      const a = byId.get(object.a);
+      const b = byId.get(object.b);
+      if (!a || !b || !a.valid || !b.valid) return;
+      const direction = unitVector(b.x - a.x, b.y - a.y);
+      if (!direction) return;
+      object.px = a.x;
+      object.py = a.y;
+      object.dx = direction.x;
+      object.dy = direction.y;
+      object.valid = true;
+      return;
+    }
     if (object.kind === "perpendicular" || object.kind === "parallel") {
       const base = lineFromRef(object.base);
       const point = byId.get(object.point);
@@ -779,6 +836,16 @@
         if (points && object.base.index < points.length) {
           a = points[object.base.index];
           b = points[(object.base.index + 1) % points.length];
+        }
+      } else if (Number.isFinite(object.base)) {
+        const segment = byId.get(object.base);
+        if (segment && segment.type === "line" && segment.kind === "segment" && segment.valid) {
+          const candidateA = byId.get(segment.a);
+          const candidateB = byId.get(segment.b);
+          if (candidateA && candidateB && candidateA.valid && candidateB.valid) {
+            a = candidateA;
+            b = candidateB;
+          }
         }
       } else {
         const candidateA = byId.get(object.a);
@@ -806,8 +873,16 @@
       const u = unitVector(a.x - vertex.x, a.y - vertex.y);
       const v = unitVector(c.x - vertex.x, c.y - vertex.y);
       if (!u || !v) return;
-      let direction = unitVector(u.x + v.x, u.y + v.y);
-      if (!direction) direction = { x: -u.y, y: u.x };
+      const parts = clamp(Math.round(Number(object.parts) || 2), 2, MAX_ANGLE_PARTS);
+      const index = clamp(Math.round(Number(object.index) || 1), 1, parts - 1);
+      const delta = Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y);
+      const angle = (delta * index) / parts;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const direction = unitVector(
+        u.x * cos - u.y * sin,
+        u.x * sin + u.y * cos
+      );
       if (!direction) return;
       object.px = vertex.x;
       object.py = vertex.y;
@@ -925,8 +1000,9 @@
       if (object.kind === "onObject" || object.kind === "center") {
         addRefDependency(object.ref, dependencies);
       } else if (object.kind === "midpoint") {
-        if (isEdgeRef(object.ref)) addRefDependency(object.ref, dependencies);
-        else {
+        if (isEdgeRef(object.ref) || Number.isFinite(object.ref)) {
+          addRefDependency(object.ref, dependencies);
+        } else {
           if (Number.isFinite(object.a)) dependencies.add(object.a);
           if (Number.isFinite(object.b)) dependencies.add(object.b);
         }
@@ -1947,6 +2023,8 @@
     if (draft) {
       const points = draft.points.length;
       const refs = draft.refs.length;
+      if (tool === "segment" && points === 1) return STR.step.segmentSecond;
+      if (tool === "line" && points === 1) return STR.step.lineSecond;
       if (tool === "midpoint" && points === 1) return STR.step.midpointSecond;
       if (tool === "perpendicular") {
         if (points === 1 && refs === 0) return STR.step.perpendicularBase;
@@ -2059,6 +2137,10 @@
     if (dom.sidesRow) dom.sidesRow.hidden = state.tool !== "regular-polygon";
     if (dom.sides && document.activeElement !== dom.sides) {
       dom.sides.value = String(state.regularSides);
+    }
+    if (dom.anglePartsRow) dom.anglePartsRow.hidden = state.tool !== "angle-bisector";
+    if (dom.angleParts && document.activeElement !== dom.angleParts) {
+      dom.angleParts.value = String(state.angleParts);
     }
     for (const button of dom.signButtons) button.disabled = !hasMesh;
     if (dom.play) dom.play.disabled = !hasMesh;
@@ -2924,6 +3006,20 @@
   }
 
   function drawInfiniteObject(ctx, object, style) {
+    if (object.kind === "segment") {
+      const a = byId.get(object.a);
+      const b = byId.get(object.b);
+      if (!a || !b || !a.valid || !b.valid) return;
+      const from = project(a.x, a.y);
+      const to = project(b.x, b.y);
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.strokeStyle = rgba(style.color, style.alpha);
+      ctx.lineWidth = style.width;
+      ctx.stroke();
+      return;
+    }
     const anchor = project(object.px, object.py);
     const direction = project(object.px + object.dx, object.py + object.dy);
     let dx = direction.x - anchor.x;
@@ -3103,6 +3199,14 @@
           ctx.stroke();
         }
         drawDraftLine(ctx, center, cursor);
+      } else if ((draft.tool === "segment" || draft.tool === "line") && points.length === 1) {
+        const a = points[0];
+        if (draft.tool === "segment") {
+          drawDraftLine(ctx, a, cursor);
+        } else {
+          const direction = unitVector(cursor.x - a.x, cursor.y - a.y);
+          if (direction) drawDraftInfiniteLine(ctx, a.x, a.y, direction.x, direction.y);
+        }
       } else if ((draft.tool === "arc" || draft.tool === "sector") && points.length >= 2) {
         const center = points[0];
         const start = points[1];
@@ -3167,8 +3271,18 @@
         const u = unitVector(a.x - vertex.x, a.y - vertex.y);
         const v = unitVector(cursor.x - vertex.x, cursor.y - vertex.y);
         if (u && v) {
-          const sum = unitVector(u.x + v.x, u.y + v.y);
-          if (sum) drawDraftInfiniteLine(ctx, vertex.x, vertex.y, sum.x, sum.y);
+          const parts = clamp(Math.round(state.angleParts), 2, MAX_ANGLE_PARTS);
+          const delta = Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y);
+          for (let index = 1; index < parts; index += 1) {
+            const angle = (delta * index) / parts;
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+            const direction = unitVector(
+              u.x * cos - u.y * sin,
+              u.x * sin + u.y * cos
+            );
+            if (direction) drawDraftInfiniteLine(ctx, vertex.x, vertex.y, direction.x, direction.y);
+          }
         }
       } else if (draft.tool === "tangents" && draft.refs.length === 1) {
         const circle = circleFromRef(draft.refs[0]);
@@ -3326,6 +3440,12 @@
   }
 
   function screenLineDistance(px, py, object) {
+    if (object.kind === "segment") {
+      const a = byId.get(object.a);
+      const b = byId.get(object.b);
+      if (!a || !b || !a.valid || !b.valid) return Infinity;
+      return screenSegmentDistance(px, py, a, b);
+    }
     const anchor = project(object.px, object.py);
     const direction = project(object.px + object.dx, object.py + object.dy);
     let dx = direction.x - anchor.x;
@@ -3380,6 +3500,7 @@
     if (!opts.edgesOnly) {
       for (const object of state.objects) {
         if (object.type !== "line" || !object.valid) continue;
+        if (opts.segmentsOnly && object.kind !== "segment") continue;
         const distance = screenLineDistance(sx, sy, object);
         if (distance <= bestDistance) {
           best = { kind: "line", ref: object.id, object, distance };
@@ -3387,7 +3508,7 @@
         }
       }
     }
-    if (!opts.linesOnly) {
+    if (!opts.linesOnly && !opts.segmentsOnly) {
       for (const object of state.objects) {
         if (object.type !== "polygon" || !object.valid) continue;
         const points = polygonPointObjects(object);
@@ -3777,9 +3898,13 @@
         return;
       }
       const edge = findLineTargetAt(sx, sy, padding, { edgesOnly: true });
+      const segment = findLineTargetAt(sx, sy, padding, { segmentsOnly: true });
       const circle = findCircleTargetAt(sx, sy, padding);
-      if (edge || circle) {
-        if (circle && (!edge || circle.distance <= edge.distance)) {
+      const line = edge && segment
+        ? edge.distance <= segment.distance ? edge : segment
+        : edge || segment;
+      if (line || circle) {
+        if (circle && (!line || circle.distance <= line.distance)) {
           selectCircleCenter(circle.object);
           return;
         }
@@ -3787,7 +3912,9 @@
         const midpoint = addObject({
           type: "point",
           kind: "midpoint",
-          ref: edge.ref,
+          ...(line.kind === "edge"
+            ? { ref: line.ref }
+            : { ref: line.object.id }),
         });
         commitNewObjects(before, [midpoint.id], {
           message: STR.message.invalidConstruction,
@@ -3895,12 +4022,18 @@
         return;
       }
       const edge = findLineTargetAt(sx, sy, padding, { edgesOnly: true });
-      if (edge) {
+      const segment = findLineTargetAt(sx, sy, padding, { segmentsOnly: true });
+      const lineTarget = edge && segment
+        ? edge.distance <= segment.distance ? edge : segment
+        : edge || segment;
+      if (lineTarget) {
         const before = sceneSnapshot();
         const line = addObject({
           type: "line",
           kind: "perp-bisector",
-          base: edge.ref,
+          ...(lineTarget.kind === "edge"
+            ? { base: lineTarget.ref }
+            : { base: lineTarget.object.id }),
         });
         commitNewObjects(before, [line.id], {
           message: STR.message.invalidConstruction,
@@ -3937,20 +4070,32 @@
   function commitAnglePoints(draft) {
     const before = sceneSnapshot();
     const pointIds = draft.points.map(createPointFromEntry);
-    const line = addObject({
-      type: "line",
-      kind: "angle-bisector",
-      a: pointIds[0],
-      b: pointIds[1],
-      c: pointIds[2],
-    });
-    const result = commitNewObjects(before, pointIds.concat(line.id), {
+    const parts = clamp(Math.round(state.angleParts), 2, MAX_ANGLE_PARTS);
+    const lineIds = [];
+    for (let index = 1; index < parts; index += 1) {
+      const line = addObject({
+        type: "line",
+        kind: "angle-bisector",
+        a: pointIds[0],
+        b: pointIds[1],
+        c: pointIds[2],
+        index,
+        parts,
+      });
+      lineIds.push(line.id);
+    }
+    const result = commitNewObjects(before, pointIds.concat(lineIds), {
       message: STR.message.invalidConstruction,
     });
     handleSequenceCommit(result, STR.message.invalidConstruction);
   }
 
   function commitAngleLines(draft) {
+    if (state.angleParts !== 2) {
+      removeLastDraftPick();
+      showMessage(STR.message.angleNeedPoints);
+      return;
+    }
     const before = sceneSnapshot();
     const line0 = addObject({
       type: "line",
@@ -3988,6 +4133,10 @@
       }
       const line = findLineTargetAt(sx, sy, padding);
       if (line) {
+        if (state.angleParts !== 2) {
+          showMessage(STR.message.angleNeedPoints);
+          return;
+        }
         const next = makeDraft("lines");
         draftAddRef(next, line.ref);
         finishDraftChange();
@@ -4254,6 +4403,37 @@
     }
   }
 
+  function toolTwoPointLineAt(sx, sy, padding) {
+    const draft = currentDraft();
+    if (!draft || !draft.order.length) {
+      const next = makeDraft();
+      draftAddPoint(next, draftPointEntryFromScreen(sx, sy, padding));
+      finishDraftChange();
+      return;
+    }
+    if (draft.points.length === 1) {
+      const entry = draftPointEntryFromScreen(sx, sy, padding);
+      if (draftContainsPoint(draft, entry)) {
+        showMessage(STR.message.distinctPoints);
+        return;
+      }
+      draftAddPoint(draft, entry);
+      finishDraftChange();
+      const before = sceneSnapshot();
+      const pointIds = draft.points.map(createPointFromEntry);
+      const line = addObject({
+        type: "line",
+        kind: state.tool === "segment" ? "segment" : "two-points",
+        a: pointIds[0],
+        b: pointIds[1],
+      });
+      const result = commitNewObjects(before, pointIds.concat(line.id), {
+        message: STR.message.invalidConstruction,
+      });
+      handleSequenceCommit(result, STR.message.invalidConstruction);
+    }
+  }
+
   function toolArcSectorAt(kind, sx, sy, padding) {
     const draft = currentDraft();
     if (!draft || !draft.order.length) {
@@ -4325,6 +4505,10 @@
         break;
       case "delete":
         toolDeleteAt(sx, sy, padding);
+        break;
+      case "segment":
+      case "line":
+        toolTwoPointLineAt(sx, sy, padding);
         break;
       case "midpoint":
         toolMidpointAt(sx, sy, padding);
@@ -4738,6 +4922,45 @@
     requestRender();
   }
 
+  function normalizeAnglePartsInput() {
+    const raw = String(dom.angleParts.value).trim();
+    const value = Number(raw);
+    let parts = state.angleParts;
+    let invalid = false;
+    if (raw === "" || !Number.isFinite(value) || !Number.isInteger(value)) {
+      invalid = true;
+      parts = state.angleParts;
+    } else if (value < 2 || value > MAX_ANGLE_PARTS) {
+      invalid = true;
+      parts = clamp(value, 2, MAX_ANGLE_PARTS);
+    } else {
+      parts = value;
+    }
+    state.angleParts = parts;
+    dom.angleParts.value = String(parts);
+    if (invalid) {
+      showMessage(STR.message.anglePartsInvalid);
+    } else {
+      clearMessage();
+      updateControls();
+    }
+    requestRender();
+  }
+
+  function buildQuickbar() {
+    if (!dom.quickbar) return;
+    for (const tool of QUICK_TOOLS) {
+      const source = dom.toolButtons.find((button) => button.dataset.tool === tool);
+      if (!source) continue;
+      const button = source.cloneNode(true);
+      button.removeAttribute("id");
+      button.classList.add("lab-quick-tool");
+      button.dataset.quickTool = "true";
+      dom.quickbar.appendChild(button);
+    }
+    dom.toolButtons = Array.from(document.querySelectorAll("[data-tool]"));
+  }
+
   function wireEvents() {
     dom.tabs.forEach((button) => {
       button.addEventListener("click", () => setFieldMode(button.dataset.field));
@@ -4759,6 +4982,24 @@
       }
     });
     dom.sides?.addEventListener("change", normalizeSidesInput);
+    dom.angleParts?.addEventListener("input", () => {
+      const value = Number(dom.angleParts.value);
+      if (Number.isInteger(value) && value >= 2 && value <= MAX_ANGLE_PARTS) {
+        state.angleParts = value;
+        if (
+          state.draft &&
+          state.draft.tool === "angle-bisector" &&
+          state.draft.mode === "lines" &&
+          value !== 2
+        ) {
+          cancelDraft();
+        }
+        clearMessage();
+        updateControls();
+        requestRender();
+      }
+    });
+    dom.angleParts?.addEventListener("change", normalizeAnglePartsInput);
     dom.showIso?.addEventListener("change", () => {
       state.showIso = dom.showIso.checked;
       updateControls();
@@ -4826,6 +5067,7 @@
     evaluateAllObjects();
     chooseActiveRegionFallback();
     updatePlayLabel();
+    buildQuickbar();
     wireEvents();
     updateControls();
     requestRender();
