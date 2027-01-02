@@ -10,6 +10,12 @@
     overlay: $("lab-overlay"),
     equation: $("lab-equation"),
     hint: $("lab-hint"),
+    workspace: $("lab-workspace"),
+    modeButtons: Array.from(document.querySelectorAll("[data-mode]")),
+    drawingSections: Array.from(document.querySelectorAll('[data-mode-only="drawing"]')),
+    modePlaceholder: $("lab-mode-placeholder"),
+    modePlaceholderTitle: $("lab-mode-placeholder-title"),
+    modePlaceholderText: $("lab-mode-placeholder-text"),
     readout: document.querySelector(".lab-readout"),
     statLabel: $("lab-stat-label"),
     statValue: $("lab-stat-value"),
@@ -18,13 +24,14 @@
     verdict: $("lab-verdict"),
     tabs: Array.from(document.querySelectorAll(".lab-tab")),
     toolButtons: Array.from(document.querySelectorAll("[data-tool]")),
-    quickbar: $("lab-quickbar"),
     undo: $("lab-undo"),
     redo: $("lab-redo"),
     sidesRow: $("lab-sides-row"),
     sides: $("lab-sides"),
     anglePartsRow: $("lab-angle-parts-row"),
     angleParts: $("lab-angle-parts"),
+    centerView: $("lab-center-view"),
+    resetView: $("lab-reset-view"),
     drawTools: $("lab-draw-tools"),
     finishShape: $("lab-finish-shape"),
     cancelShape: $("lab-cancel-shape"),
@@ -45,7 +52,6 @@
   const RINGS = 14;
   const MAX_VERTICES = 64;
   const MAX_ANGLE_PARTS = 32;
-  const QUICK_TOOLS = ["move", "segment", "line", "angle-bisector", "point", "polygon", "circle"];
   const MESH_TARGET_VERTICES = 560;
   const EIGEN_SHIFT = 1;
   const HEAT_DT = 0.012;
@@ -86,8 +92,9 @@
         radiusLabel: "半径",
         angleLabel: "扇形角度",
         regionLabel: "区域",
+        modeComing: "这个模式的工作区稍后再加入。",
         tool: {
-          move: "拖动点。热流模式下，点击场内添加热源。",
+          move: "拖点或整个图形，拖空白平移画板。热流模式下，点击场内添加热源。",
           point: "点击空白处加点；点击对象可让点留在该对象上。",
           segment: "依次点击两个点，把它们连成线段。",
           line: "点击两个点，作出过这两点的直线。",
@@ -174,8 +181,9 @@
         radiusLabel: "Radius",
         angleLabel: "Sector angle",
         regionLabel: "Region",
+        modeComing: "This mode's workspace will be added later.",
         tool: {
-          move: "Drag a point. In heat mode, click the field to add a source.",
+          move: "Drag a point or a whole shape, or drag empty space to pan. In heat mode, click the field to add a source.",
           point: "Click to add a point; click an object to keep it on that object.",
           segment: "Click two points to connect them with a segment.",
           line: "Click two points to draw the line through both.",
@@ -248,6 +256,7 @@
     activeRegionId: null,
     meshRegionId: null,
     tool: "polygon",
+    mode: "drawing",
     draft: null,
     selection: null,
     regularSides: 6,
@@ -286,7 +295,7 @@
   let nextObjectId = 1;
   let byId = new Map();
 
-  let view = { w: 0, h: 0, cx: 0, cy: 0, scale: 1 };
+  let view = { w: 0, h: 0, cx: 0, cy: 0, scale: 1, panX: 0, panY: 0 };
   let fieldQx = 1;
   let fieldQy = 1;
   let fieldW = 0;
@@ -2158,6 +2167,43 @@
     updateEquationAndHint();
   }
 
+  function setMode(mode) {
+    const button = dom.modeButtons.find((item) => item.dataset.mode === mode);
+    if (!button) return;
+    const drawing = mode === "drawing";
+    if (!drawing) {
+      const interaction = state.interaction;
+      if (interaction && interaction.pointerId !== undefined) {
+        if (dom.overlay.hasPointerCapture?.(interaction.pointerId)) {
+          dom.overlay.releasePointerCapture?.(interaction.pointerId);
+        }
+      }
+      state.interaction = null;
+      state.pointer = null;
+      state.previewing = false;
+    }
+    state.mode = mode;
+    if (dom.workspace) dom.workspace.hidden = !drawing;
+    if (dom.modePlaceholder) dom.modePlaceholder.hidden = drawing;
+    for (const section of dom.drawingSections) {
+      section.classList.toggle("lab-mode-hidden", !drawing);
+    }
+    for (const item of dom.modeButtons) {
+      item.setAttribute("aria-pressed", item.dataset.mode === mode ? "true" : "false");
+    }
+    if (!drawing) {
+      setText(dom.modePlaceholderTitle, button.textContent.trim());
+      setText(dom.modePlaceholderText, STR.modeComing);
+      return;
+    }
+    resizeCanvases();
+    computeView();
+    rasterDirty = true;
+    updateControls();
+    updateCursor();
+    requestRender();
+  }
+
   function updatePlayLabel() {
     if (!dom.play) return;
     setText(dom.play, state.heat.playing ? STR.pause : STR.play);
@@ -2340,13 +2386,87 @@
     const padX = Math.max(34, Math.min(66, w * 0.11));
     const padY = Math.max(36, Math.min(62, h * 0.12));
     const scale = Math.min((w - 2 * padX) / 2.9, (h - 2 * padY) / 2.55);
+    const panX = Number.isFinite(view.panX) ? view.panX : 0;
+    const panY = Number.isFinite(view.panY) ? view.panY : 0;
     view = {
       w,
       h,
-      cx: w / 2,
-      cy: h / 2,
+      cx: w / 2 + panX,
+      cy: h / 2 + panY,
       scale: Math.max(20, scale),
+      panX,
+      panY,
     };
+    syncStageGrid();
+  }
+
+  function syncStageGrid() {
+    if (!dom.stage) return;
+    dom.stage.style.backgroundPosition = `${view.panX || 0}px ${view.panY || 0}px`;
+  }
+
+  function applyViewPan() {
+    if (!view.w || !view.h) return;
+    view.cx = view.w / 2 + view.panX;
+    view.cy = view.h / 2 + view.panY;
+    rasterDirty = true;
+    syncStageGrid();
+    requestRender();
+  }
+
+  function sceneBounds() {
+    let found = false;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    const include = (x, y) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      found = true;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    };
+    const includeCircle = (cx, cy, r) => {
+      if (!Number.isFinite(cx) || !Number.isFinite(cy) || !Number.isFinite(r)) return;
+      include(cx - r, cy - r);
+      include(cx + r, cy + r);
+    };
+    for (const object of state.objects) {
+      if (!object.valid) continue;
+      if (object.type === "point") {
+        include(object.x, object.y);
+      } else if (object.type === "line" && object.kind === "segment") {
+        const a = byId.get(object.a);
+        const b = byId.get(object.b);
+        if (a && b) {
+          include(a.x, a.y);
+          include(b.x, b.y);
+        }
+      } else if (object.type === "circle") {
+        includeCircle(object.cx, object.cy, object.r);
+      } else if (object.type === "arc" || object.type === "sector") {
+        includeCircle(object.cx, object.cy, object.r);
+      } else if (object.type === "polygon") {
+        const points = polygonPointObjects(object);
+        if (points) for (const point of points) include(point.x, point.y);
+      }
+    }
+    return found ? { minX, maxX, minY, maxY } : null;
+  }
+
+  function centerDrawnObjects() {
+    const bounds = sceneBounds();
+    if (!bounds) {
+      view.panX = 0;
+      view.panY = 0;
+      applyViewPan();
+      return;
+    }
+    view.panX = -((bounds.minX + bounds.maxX) / 2) * view.scale;
+    view.panY = ((bounds.minY + bounds.maxY) / 2) * view.scale;
+    applyViewPan();
   }
 
   function project(x, y) {
@@ -3594,9 +3714,12 @@
     return angle <= object.sweep + 1e-9;
   }
 
-  function findAnyObjectAt(sx, sy, padding) {
-    const point = findPointAt(sx, sy, padding);
-    if (point) return { object: point.object, distance: point.distance };
+  function findAnyObjectAt(sx, sy, padding, options) {
+    const opts = options || {};
+    if (!opts.ignorePoints) {
+      const point = findPointAt(sx, sy, padding);
+      if (point) return { object: point.object, distance: point.distance };
+    }
     const line = findLineTargetAt(sx, sy, padding);
     const circle = findCircleTargetAt(sx, sy, padding);
     let curve = null;
@@ -4590,6 +4713,7 @@
 
   function heatLoop(timestamp) {
     if (
+      state.mode === "drawing" &&
       state.field === "heat" &&
       state.heat.playing &&
       state.mesh &&
@@ -4614,12 +4738,19 @@
   function updateCursor() {
     if (!dom.overlay || !view.w || !view.h) return;
     if (state.interaction) {
-      dom.overlay.style.cursor =
-        state.interaction.type === "drag-point" ? "grabbing" : "crosshair";
+      dom.overlay.style.cursor = "grabbing";
       return;
     }
     if (state.tool === "move") {
       const pointer = state.pointer;
+      const dragObject =
+        pointer &&
+        findAnyObjectAt(
+          pointer.x,
+          pointer.y,
+          pointer.touch ? 18 : 12,
+          { ignorePoints: true }
+        );
       if (
         pointer &&
         findDraggablePointAt(
@@ -4629,10 +4760,15 @@
         )
       ) {
         dom.overlay.style.cursor = "grab";
+      } else if (
+        dragObject &&
+        collectFreePoints(dragObject.object.id).length
+      ) {
+        dom.overlay.style.cursor = "grab";
       } else if (state.field === "heat" && state.mesh) {
         dom.overlay.style.cursor = "crosshair";
       } else {
-        dom.overlay.style.cursor = "default";
+        dom.overlay.style.cursor = "grab";
       }
       return;
     }
@@ -4648,10 +4784,7 @@
     ) {
       return false;
     }
-    const world = screenToWorld(
-      clamp(sx, 7, Math.max(7, view.w - 7)),
-      clamp(sy, 7, Math.max(7, view.h - 7))
-    );
+    const world = screenToWorld(sx, sy);
     if (!Number.isFinite(world.x) || !Number.isFinite(world.y)) return false;
     const previous = { x: object.x, y: object.y, param: object.param };
     if (object.kind === "free") {
@@ -4694,6 +4827,82 @@
     requestRender();
   }
 
+  function collectFreePoints(rootId) {
+    const visited = new Set();
+    const points = [];
+    const queue = [rootId];
+    while (queue.length) {
+      const id = queue.pop();
+      if (!Number.isFinite(id) || visited.has(id)) continue;
+      visited.add(id);
+      const object = byId.get(id);
+      if (!object) continue;
+      if (object.type === "point" && object.kind === "free") {
+        points.push(object);
+        continue;
+      }
+      for (const dependency of objectDependencies(object)) queue.push(dependency);
+    }
+    return points;
+  }
+
+  function startObjectDrag(object, point, pointerId) {
+    if (!object) return null;
+    const freePoints = collectFreePoints(object.id);
+    if (!freePoints.length) return null;
+    return {
+      type: "drag-object",
+      objectId: object.id,
+      pointerId,
+      startX: point.x,
+      startY: point.y,
+      origins: freePoints.map((item) => ({ id: item.id, x: item.x, y: item.y })),
+      before: sceneSnapshot(),
+      moved: false,
+      clickHeat: state.field === "heat" && Boolean(state.mesh),
+    };
+  }
+
+  function updateObjectDrag(interaction, sx, sy) {
+    const start = screenToWorld(interaction.startX, interaction.startY);
+    const current = screenToWorld(sx, sy);
+    if (!Number.isFinite(current.x) || !Number.isFinite(current.y)) return false;
+    const dx = current.x - start.x;
+    const dy = current.y - start.y;
+    for (const origin of interaction.origins) {
+      const point = byId.get(origin.id);
+      if (!point) continue;
+      point.x = origin.x + dx;
+      point.y = origin.y + dy;
+    }
+    evaluateAllObjects();
+    const active = activeRegionObject();
+    if (active && isClosedRegionObject(active) && !regionBoundary(active)) {
+      for (const origin of interaction.origins) {
+        const point = byId.get(origin.id);
+        if (!point) continue;
+        point.x = origin.x;
+        point.y = origin.y;
+      }
+      evaluateAllObjects();
+      return false;
+    }
+    syncActiveRegion({ preview: true });
+    return true;
+  }
+
+  function finalizeObjectDrag(interaction) {
+    if (!interaction.moved) return;
+    pushUndoSnapshot(interaction.before);
+    clearMessage();
+    evaluateAllObjects();
+    chooseActiveRegionFallback();
+    syncActiveRegion({ force: true });
+    updateControls();
+    updateCursor();
+    requestRender();
+  }
+
   function handlePointerDown(event) {
     if (state.interaction) return;
     if (event.button !== undefined && event.button !== 0) return;
@@ -4725,21 +4934,30 @@
         event.preventDefault();
         return;
       }
-      if (state.field === "heat" && state.mesh) {
-        state.interaction = {
-          type: "heat",
-          pointerId: event.pointerId,
-          startX: point.x,
-          startY: point.y,
-          moved: false,
-        };
+      const objectHit = findAnyObjectAt(point.x, point.y, touch ? 20 : 12, {
+        ignorePoints: true,
+      });
+      const objectDrag = objectHit && startObjectDrag(objectHit.object, point, event.pointerId);
+      if (objectDrag) {
+        state.interaction = objectDrag;
         dom.overlay.setPointerCapture?.(event.pointerId);
         updateCursor();
         event.preventDefault();
         return;
       }
-      updateControls();
+      state.interaction = {
+        type: "pan",
+        pointerId: event.pointerId,
+        startX: point.x,
+        startY: point.y,
+        panX: view.panX,
+        panY: view.panY,
+        moved: false,
+        clickHeat: state.field === "heat" && Boolean(state.mesh),
+      };
+      dom.overlay.setPointerCapture?.(event.pointerId);
       updateCursor();
+      event.preventDefault();
       return;
     }
     handleToolClick(point.x, point.y, event);
@@ -4767,15 +4985,30 @@
         event.preventDefault();
         return;
       }
-      if (interaction.type === "heat") {
-        if (!interaction.moved) {
-          const distance = Math.hypot(
-            point.x - interaction.startX,
-            point.y - interaction.startY
-          );
-          if (distance < 4) return;
+      if (interaction.type === "drag-object") {
+        const distance = Math.hypot(
+          point.x - interaction.startX,
+          point.y - interaction.startY
+        );
+        if (!interaction.moved && distance < 3) return;
+        if (updateObjectDrag(interaction, point.x, point.y)) {
           interaction.moved = true;
+          state.previewing = true;
+          requestRender();
         }
+        event.preventDefault();
+        return;
+      }
+      if (interaction.type === "pan") {
+        const distance = Math.hypot(
+          point.x - interaction.startX,
+          point.y - interaction.startY
+        );
+        if (!interaction.moved && distance < 3) return;
+        interaction.moved = true;
+        view.panX = interaction.panX + point.x - interaction.startX;
+        view.panY = interaction.panY + point.y - interaction.startY;
+        applyViewPan();
         event.preventDefault();
         return;
       }
@@ -4802,13 +5035,20 @@
     }
     if (interaction.type === "drag-point") {
       finalizePointDrag(interaction);
-    } else if (interaction.type === "heat") {
-      if (!interaction.moved && state.field === "heat" && state.mesh) {
-        const sign = event.shiftKey ? -state.heat.sign : state.heat.sign;
-        addHeatSource(point.x, point.y, sign);
-        updateControls();
-        requestRender();
-      }
+    } else if (interaction.type === "drag-object") {
+      finalizeObjectDrag(interaction);
+    }
+    if (
+      (interaction.type === "pan" || interaction.type === "drag-object") &&
+      !interaction.moved &&
+      interaction.clickHeat &&
+      state.field === "heat" &&
+      state.mesh
+    ) {
+      const sign = event.shiftKey ? -state.heat.sign : state.heat.sign;
+      addHeatSource(point.x, point.y, sign);
+      updateControls();
+      requestRender();
     }
     state.pointer = { x: point.x, y: point.y, touch: event.pointerType === "touch" };
     updateCursor();
@@ -4826,6 +5066,8 @@
     }
     if (interaction.type === "drag-point") {
       finalizePointDrag(interaction);
+    } else if (interaction.type === "drag-object") {
+      finalizeObjectDrag(interaction);
     }
     updateCursor();
     requestRender();
@@ -4947,20 +5189,6 @@
     requestRender();
   }
 
-  function buildQuickbar() {
-    if (!dom.quickbar) return;
-    for (const tool of QUICK_TOOLS) {
-      const source = dom.toolButtons.find((button) => button.dataset.tool === tool);
-      if (!source) continue;
-      const button = source.cloneNode(true);
-      button.removeAttribute("id");
-      button.classList.add("lab-quick-tool");
-      button.dataset.quickTool = "true";
-      dom.quickbar.appendChild(button);
-    }
-    dom.toolButtons = Array.from(document.querySelectorAll("[data-tool]"));
-  }
-
   function wireEvents() {
     dom.tabs.forEach((button) => {
       button.addEventListener("click", () => setFieldMode(button.dataset.field));
@@ -4968,8 +5196,17 @@
     for (const button of dom.toolButtons) {
       button.addEventListener("click", () => setTool(button.dataset.tool));
     }
+    for (const button of dom.modeButtons) {
+      button.addEventListener("click", () => setMode(button.dataset.mode));
+    }
     dom.undo?.addEventListener("click", undoAction);
     dom.redo?.addEventListener("click", redoAction);
+    dom.centerView?.addEventListener("click", centerDrawnObjects);
+    dom.resetView?.addEventListener("click", () => {
+      view.panX = 0;
+      view.panY = 0;
+      applyViewPan();
+    });
     dom.finishShape?.addEventListener("click", finishPolygonDraft);
     dom.cancelShape?.addEventListener("click", cancelDraft);
     dom.sides?.addEventListener("input", () => {
@@ -5067,8 +5304,8 @@
     evaluateAllObjects();
     chooseActiveRegionFallback();
     updatePlayLabel();
-    buildQuickbar();
     wireEvents();
+    setMode(state.mode);
     updateControls();
     requestRender();
     window.requestAnimationFrame(heatLoop);

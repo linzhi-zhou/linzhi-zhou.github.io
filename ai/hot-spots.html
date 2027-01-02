@@ -18,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../hot-spots.css?v=20270102h">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270102i">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102i" defer></script>
+    <script src="../hot-spots.js?v=20270102j" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -52,20 +52,18 @@
         <p class="lab-eyebrow">AI-assisted mathematical experiment</p>
         <h1 class="lab-title">The Hot Spots Lab</h1>
         <p class="lab-lede">
-          Build a planar region with points, segments, lines, polygons, circles, arcs and sectors, then
-          solve for its slowest heat mode. Watch where the hottest and coldest points choose to
-          live—and whether they stay on the boundary.
+          Choose a mode, build an object, then solve for its slowest heat mode. Watch where the hottest
+          and coldest points choose to live—and whether they stay on the boundary.
         </p>
       </header>
 
       <section class="lab-card" aria-labelledby="lab-controls-title">
         <div class="lab-main">
+          <div class="lab-workspace" id="lab-workspace">
           <div class="lab-tabs" role="group" aria-label="Simulation">
             <button class="lab-tab" type="button" data-field="eigen" aria-pressed="true">Hot spot mode</button>
             <button class="lab-tab" type="button" data-field="heat" aria-pressed="false">Heat flow</button>
           </div>
-
-          <div class="lab-quickbar" id="lab-quickbar" role="group" aria-label="Quick drawing tools"></div>
 
           <div class="lab-context" id="lab-context">
             <div class="lab-hint" id="lab-hint">Click points in order; click the first point or press Enter to close.</div>
@@ -90,9 +88,13 @@
               id="lab-overlay"
               tabindex="0"
               role="img"
-              aria-label="Interactive geometry workspace and temperature field. Construct points, segments, lines, polygons, circles, arcs and sectors; drag movable points to reshape the active closed region."
+              aria-label="Interactive geometry workspace and temperature field. Construct points, segments, lines, polygons, circles, arcs and sectors; drag points or whole shapes, or drag empty space to pan the canvas."
             ></canvas>
             <div class="lab-equation" id="lab-equation" hidden>−Δu = λ₁u · ∂ₙu = 0</div>
+            <div class="lab-view-controls" aria-label="Canvas view">
+              <button class="lab-view-btn" id="lab-center-view" type="button" title="Bring all drawn objects to the centre">Centre</button>
+              <button class="lab-view-btn" id="lab-reset-view" type="button" title="Return to the default canvas position">Reset</button>
+            </div>
           </div>
 
           <div class="lab-readout" aria-live="polite">
@@ -125,18 +127,25 @@
               <span id="legend-critical"><i class="lab-swatch lab-swatch--saddle" aria-hidden="true"></i>saddle</span>
             </div>
           </div>
+          </div>
+
+          <div class="lab-mode-placeholder" id="lab-mode-placeholder" hidden>
+            <p class="lab-kicker">Mode under construction</p>
+            <h2 id="lab-mode-placeholder-title"></h2>
+            <p id="lab-mode-placeholder-text"></p>
+          </div>
         </div>
 
         <aside class="lab-panel" aria-labelledby="lab-controls-title">
           <h2 id="lab-controls-title" class="visually-hidden">Experiment controls</h2>
 
-          <section class="lab-group">
+          <section class="lab-group" data-mode-only="drawing">
             <p class="lab-kicker">Drawing tools</p>
             <div class="lab-tool-scroll" role="region" aria-label="Drawing tools" tabindex="0">
               <div class="lab-tool-group">
                 <p class="lab-tool-heading">Basic</p>
                 <div class="lab-tool-grid" role="group" aria-label="Basic tools">
-                  <button class="lab-tool" id="lab-tool-move" type="button" data-tool="move" aria-pressed="false" title="Drag points; in heat mode, click the field to add a source">
+                  <button class="lab-tool" id="lab-tool-move" type="button" data-tool="move" aria-pressed="false" title="Drag points or whole shapes, or drag empty space to pan; in heat mode, click the field to add a source">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M8 4.5 22.5 14l-6.2 1.1 3.5 7.1-3 1.5-3.4-7.2L8 21.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                     </svg>
@@ -304,10 +313,19 @@
                 </div>
               </div>
             </div>
-            <p class="lab-note lab-domain-note">Build with free points, points on objects, segments, lines, polygon edges, circles, arcs and sectors. Any simple closed polygon, circle or sector can be the heat region; curved edges are meshed numerically. A newly completed closed shape, or a single closed shape selected with Select objects, becomes the active region; only one simple region is solved at a time. Segments, lines and arcs are construction elements.</p>
           </section>
 
           <section class="lab-group">
+            <p class="lab-kicker">Mode</p>
+            <div class="lab-mode-grid" role="group" aria-label="Experiment mode">
+              <button class="lab-mode" type="button" data-mode="drawing" aria-pressed="true">Plane drawing</button>
+              <button class="lab-mode" type="button" data-mode="function" aria-pressed="false">Function plotting</button>
+              <button class="lab-mode" type="button" data-mode="space3d" aria-pressed="false">3D space</button>
+              <button class="lab-mode" type="button" data-mode="surface" aria-pressed="false">Surface</button>
+            </div>
+          </section>
+
+          <section class="lab-group" data-mode-only="drawing">
             <p class="lab-kicker">Layers</p>
             <div class="lab-checks">
               <label class="lab-check"><input id="lab-show-iso" type="checkbox" checked><span>Isotherms</span></label>
@@ -316,7 +334,7 @@
             </div>
           </section>
 
-          <section class="lab-group lab-heat-controls" id="lab-heat-controls" hidden>
+          <section class="lab-group lab-heat-controls" id="lab-heat-controls" data-mode-only="drawing" hidden>
             <p class="lab-kicker">Add a source</p>
             <div class="lab-segmented" role="group" aria-label="Source sign">
               <button type="button" data-sign="1" aria-pressed="true">Hot</button>
@@ -326,10 +344,10 @@
               <button class="lab-btn" id="lab-play" type="button">Pause</button>
               <button class="lab-btn" id="lab-restart" type="button">Restart heat</button>
             </div>
-            <p class="lab-note">Click the field to add warmth; Shift-click for cold. Drag a point or edit the active closed region to reshape it.</p>
+            <p class="lab-note">Click the field to add warmth; Shift-click for cold. Drag a point or a whole shape to reshape the active closed region.</p>
           </section>
 
-          <section class="lab-group">
+          <section class="lab-group" data-mode-only="drawing">
             <p class="lab-kicker">Read the picture</p>
             <p class="lab-note">
               Colour is the temperature perturbation <i>u</i> with its mean removed. The first nonzero
