@@ -138,7 +138,7 @@
           <div class="lab-function-workspace" id="lab-function-workspace" hidden>
             <div class="lab-function-head">
               <p class="lab-kicker">Function plotting</p>
-              <p class="lab-function-sub">Enter two functions y = f(x) and y = g(x) over an x interval. A region is closed only where the curves meet at both ends; the coordinate axes do not close it. The selected region can be sent to the hot-spot solver.</p>
+              <p class="lab-function-sub">Enter two functions y = f(x) and y = g(x) over an x interval. A region is closed only where the curves meet at both ends; a tangency (a repeated root) also counts as a meeting point, and the coordinate axes do not close it. The selected region can be sent to the hot-spot solver.</p>
             </div>
             <form class="lab-function-form" id="lab-function-form" novalidate>
               <div class="lab-function-equations">
@@ -177,7 +177,7 @@
                 <button class="lab-function-example" type="button" data-function-example="x^2" data-function-example2="2*x" data-xmin="0" data-xmax="2" title="y = x² and y = 2x">x² · 2x</button>
                 <button class="lab-function-example" type="button" data-function-example="sin(x)" data-function-example2="0" data-xmin="-2*pi" data-xmax="2*pi" title="y = sin(x) and y = 0">sin · 0</button>
               </div>
-              <p class="lab-function-help" id="lab-function-help">Supports + - * / ^, parentheses, sin cos tan exp ln log log10 sqrt abs, constants pi and e, and superscript powers such as x². ln and log are natural logarithms; multiplication may be left out, as in 2x. A closed region needs the two curves to meet at both ends. Press Enter to plot.</p>
+              <p class="lab-function-help" id="lab-function-help">Supports + - * / ^, parentheses, sin cos tan exp ln log log10 sqrt abs, constants pi and e, and superscript powers such as x². ln and log are natural logarithms; multiplication may be left out, as in 2x. A closed region needs the two curves to meet at both ends; a tangency (a repeated root) also counts. Press Enter to plot.</p>
             </div>
           </div>
 
@@ -386,7 +386,7 @@
 
           <section class="lab-group lab-mode-hidden" data-mode-only="function">
             <p class="lab-kicker">Function plotting</p>
-            <p class="lab-note">Function plotting takes two curves. Only blocks where the curves meet at both ends are treated as closed regions; the x and y axes are not boundaries. A selected region can be used in the hot-spot solver.</p>
+            <p class="lab-note">Function plotting takes two curves. Only blocks where the curves meet at both ends are treated as closed regions; a tangency (a repeated root of f − g) also counts as a meeting point. Meetings that enclose no area still do not form a region. The x and y axes are not boundaries. A selected region can be used in the hot-spot solver.</p>
             <p class="lab-note">An x bound may be a number, pi, or a simple expression; the y direction is chosen automatically.</p>
           </section>
 

@@ -135,7 +135,7 @@
           <div class="lab-function-workspace" id="lab-function-workspace" hidden>
             <div class="lab-function-head">
               <p class="lab-kicker">函数作图</p>
-              <p class="lab-function-sub">输入两条函数 y = f(x) 和 y = g(x)，以及 x 的区间。只有两条曲线自己在两端相遇时，才会围成闭合区域；闭合边界不使用坐标轴。选中的区域可以送入热点求解。</p>
+              <p class="lab-function-sub">输入两条函数 y = f(x) 和 y = g(x)，以及 x 的区间。只有两条曲线自己在两端相遇时，才会围成闭合区域；相切（重根）也算相遇点，闭合边界不使用坐标轴。选中的区域可以送入热点求解。</p>
             </div>
             <form class="lab-function-form" id="lab-function-form" novalidate>
               <div class="lab-function-equations">
@@ -174,7 +174,7 @@
                 <button class="lab-function-example" type="button" data-function-example="x^2" data-function-example2="2*x" data-xmin="0" data-xmax="2" title="y = x² 与 y = 2x">x² · 2x</button>
                 <button class="lab-function-example" type="button" data-function-example="sin(x)" data-function-example2="0" data-xmin="-2*pi" data-xmax="2*pi" title="y = sin(x) 与 y = 0">sin · 0</button>
               </div>
-              <p class="lab-function-help" id="lab-function-help">支持 + - * / ^、括号、sin cos tan exp ln log log10 sqrt abs 等函数和常量 pi、e；ln 与 log 都是自然对数。乘法可省略（2x），x² 也可以写。闭合区域要求两条曲线在两端相遇。按 Enter 也能绘制。</p>
+              <p class="lab-function-help" id="lab-function-help">支持 + - * / ^、括号、sin cos tan exp ln log log10 sqrt abs 等函数和常量 pi、e；ln 与 log 都是自然对数。乘法可省略（2x），x² 也可以写。闭合区域要求两条曲线在两端相遇；相切（重根）也算相遇点。按 Enter 也能绘制。</p>
             </div>
           </div>
 
@@ -383,7 +383,7 @@
 
           <section class="lab-group lab-mode-hidden" data-mode-only="function">
             <p class="lab-kicker">函数作图</p>
-            <p class="lab-note">函数作图输入两条曲线。只有两条曲线在两端相遇的闭合块才会被当作区域；x、y 坐标轴不是区域边界。选中的区域可以送入热点求解。</p>
+            <p class="lab-note">函数作图输入两条曲线。只有两条曲线在两端相遇的闭合块才会被当作区域；相切（f − g 有重根）也算相遇点。两端相遇但没有夹出面积时，仍不会形成区域。x、y 坐标轴不是区域边界。选中的区域可以送入热点求解。</p>
             <p class="lab-note">x 的区间可以写数字、pi 或简单算式；y 方向会自动缩放。</p>
           </section>
 
