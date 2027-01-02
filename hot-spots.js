@@ -36,6 +36,8 @@
     maxStatus: $("lab-max-status"),
     minStatus: $("lab-min-status"),
     verdict: $("lab-verdict"),
+    eigenModes: $("lab-eigenmodes"),
+    eigenModeButtons: Array.from(document.querySelectorAll("[data-eigen-mode]")),
     tabs: Array.from(document.querySelectorAll(".lab-tab")),
     toolButtons: Array.from(document.querySelectorAll("[data-tool]")),
     undo: $("lab-undo"),
@@ -107,6 +109,8 @@
   const RECTANGLE_EDGE_RANGE_RATIO = 0.08;
   const RECTANGLE_EDGE_MEAN_FRACTION = 0.75;
   const EIGEN_SHIFT = 1;
+  const DEGENERATE_EIGEN_RELATIVE_TOLERANCE = 2e-5;
+  const INDEPENDENT_EIGEN_MODE_MIN = 0.05;
   const HEAT_DT = 0.012;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const DEBUG = new URLSearchParams(window.location.search).has("debug");
@@ -125,6 +129,7 @@
   const STR = isChinese
     ? {
         solving: "正在求解最慢的模式…",
+        lambdaRepeated: "λ₁ · 重根 ×2",
         boundary: "边界",
         edge: "整条边",
         interior: "内部",
@@ -255,6 +260,7 @@
       }
     : {
         solving: "Solving the slow mode…",
+        lambdaRepeated: "λ₁ · repeated ×2",
         boundary: "boundary",
         edge: "whole edge",
         interior: "interior",
@@ -2997,6 +3003,64 @@
     };
   }
 
+  function eigenPairMetrics(mesh, model, u) {
+    const ku = new Float64Array(mesh.n);
+    const mu = new Float64Array(mesh.n);
+    matvec(model.K, u, ku);
+    matvec(model.M, u, mu);
+    const eigenvalue = dot(u, ku) / Math.max(dot(u, mu), 1e-30);
+    let residualSquared = 0;
+    for (let i = 0; i < u.length; i += 1) {
+      const component = ku[i] - eigenvalue * mu[i];
+      residualSquared += component * component;
+    }
+    return {
+      eigenvalue,
+      residual:
+        Math.sqrt(residualSquared) / Math.max(eigenvalue * norm(mu), 1e-30),
+    };
+  }
+
+  function orthonormalSecondMode(mesh, model, candidate, primary) {
+    // Power iteration seeded in different directions can return the same
+    // simple eigenfunction. Project the candidate off the primary mode and
+    // retain it only when a genuinely independent direction survives.
+    const primaryProduct = matvec(model.M, primary.u);
+    const overlap = dot(candidate.u, primaryProduct);
+    const orthogonal = new Float64Array(mesh.n);
+    for (let i = 0; i < mesh.n; i += 1) {
+      orthogonal[i] = candidate.u[i] - overlap * primary.u[i];
+    }
+    recenterWeighted(orthogonal, model.rowSumM);
+    const length = normalizeWeighted(orthogonal, model.M);
+    if (length <= INDEPENDENT_EIGEN_MODE_MIN) return null;
+
+    const metrics = eigenPairMetrics(mesh, model, orthogonal);
+    const tolerance = Math.max(
+      Math.abs(primary.eigenvalue) * DEGENERATE_EIGEN_RELATIVE_TOLERANCE,
+      1e-7
+    );
+    if (
+      !(metrics.eigenvalue > 0) ||
+      Math.abs(metrics.eigenvalue - primary.eigenvalue) > tolerance ||
+      metrics.residual > 5e-3
+    ) {
+      return null;
+    }
+    let largest = -Infinity;
+    let largestMagnitude = 0;
+    for (let i = 0; i < orthogonal.length; i += 1) {
+      const value = orthogonal[i];
+      if (value > largest) largest = value;
+      const magnitude = Math.abs(value);
+      if (magnitude > largestMagnitude) largestMagnitude = magnitude;
+    }
+    if (largest < 0 || (largest === 0 && largestMagnitude > 0)) {
+      for (let i = 0; i < orthogonal.length; i += 1) orthogonal[i] *= -1;
+    }
+    return { u: orthogonal, ...metrics };
+  }
+
   function solveFirstEigen(mesh, model) {
     const xSeed = new Float64Array(mesh.n);
     const ySeed = new Float64Array(mesh.n);
@@ -3082,6 +3146,39 @@
       residual: best.residual,
       iterations: best.iterations,
       seed: best.seed,
+      modeIndex: 0,
+      modes: (() => {
+        const modes = [
+          {
+            u: best.u,
+            eigenvalue: best.eigenvalue,
+            residual: best.residual,
+            seed: best.seed,
+          },
+        ];
+        const tolerance = Math.max(
+          Math.abs(best.eigenvalue) * DEGENERATE_EIGEN_RELATIVE_TOLERANCE,
+          1e-7
+        );
+        for (const candidate of candidates) {
+          if (
+            candidate === best ||
+            candidate.residual > 5e-3 ||
+            !(candidate.eigenvalue > 0) ||
+            Math.abs(candidate.eigenvalue - best.eigenvalue) > tolerance
+          ) {
+            continue;
+          }
+          const second = orthonormalSecondMode(mesh, model, candidate, best);
+          if (!second) continue;
+          modes.push({
+            ...second,
+            seed: candidate.seed,
+          });
+          break;
+        }
+        return modes;
+      })(),
       version: mesh.version,
       candidates: candidates.map((candidate) => ({
         seed: candidate.seed,
@@ -3149,6 +3246,54 @@
     setHidden(dom.legendMinEdge, !minEdge);
   }
 
+  function currentEigenModes() {
+    if (
+      state.field !== "eigen" ||
+      !state.mesh ||
+      !state.eigen ||
+      state.eigen.version !== state.mesh.version ||
+      !state.eigen.u ||
+      state.eigen.u.length !== state.mesh.n ||
+      !Array.isArray(state.eigen.modes)
+    ) {
+      return null;
+    }
+    return state.eigen.modes.length > 1 ? state.eigen.modes : null;
+  }
+
+  function updateEigenModeControls() {
+    const modes = currentEigenModes();
+    if (dom.eigenModes && dom.eigenModes.hidden !== !modes) {
+      dom.eigenModes.hidden = !modes;
+    }
+    if (!dom.eigenModeButtons.length) return;
+    const activeIndex =
+      state.eigen && Number.isInteger(state.eigen.modeIndex)
+        ? state.eigen.modeIndex
+        : 0;
+    for (const button of dom.eigenModeButtons) {
+      const index = Number(button.dataset.eigenMode);
+      button.setAttribute(
+        "aria-pressed",
+        String(Boolean(modes) && index === activeIndex)
+      );
+      button.disabled = !modes || index >= modes.length;
+    }
+  }
+
+  function selectEigenMode(index) {
+    const modes = currentEigenModes();
+    if (!modes || !Number.isInteger(index) || !modes[index]) return;
+    if (state.eigen.modeIndex === index) return;
+    state.eigen.modeIndex = index;
+    const mode = modes[index];
+    state.eigen.u = mode.u;
+    state.eigen.lambda = mode.eigenvalue;
+    state.eigen.residual = mode.residual;
+    state.eigen.seed = mode.seed;
+    refreshField();
+  }
+
   function markSolving() {
     state.analysis = null;
     updateExtremeLegend(null);
@@ -3159,6 +3304,7 @@
     dom.maxStatus.removeAttribute("data-kind");
     dom.minStatus.removeAttribute("data-kind");
     setText(dom.verdict, STR.solving);
+    updateEigenModeControls();
   }
 
   function solveEigenNow() {
@@ -3734,6 +3880,7 @@
       state.analysis = null;
       updateExtremeLegend(null);
       updateRegionReadout();
+      updateEigenModeControls();
       requestRender();
       return;
     }
@@ -3786,7 +3933,10 @@
       return;
     }
     if (state.field === "eigen") {
-      setText(dom.statLabel, "λ₁");
+      setText(
+        dom.statLabel,
+        currentEigenModes() ? STR.lambdaRepeated : "λ₁"
+      );
       setText(dom.statValue, state.eigen ? state.eigen.lambda.toFixed(3) : "…");
     } else {
       setText(dom.statLabel, STR.timeLabel);
@@ -3820,6 +3970,7 @@
     }
     setText(dom.verdict, verdict);
     updateExtremeLegend(analysis);
+    updateEigenModeControls();
   }
 
   function computeView() {
@@ -8186,6 +8337,11 @@
     }
     for (const button of dom.modeButtons) {
       button.addEventListener("click", () => setMode(button.dataset.mode));
+    }
+    for (const button of dom.eigenModeButtons) {
+      button.addEventListener("click", () =>
+        selectEigenMode(Number(button.dataset.eigenMode))
+      );
     }
     dom.functionForm?.addEventListener("submit", (event) => {
       event.preventDefault();

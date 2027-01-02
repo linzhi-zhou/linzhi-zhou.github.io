@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../../hot-spots.css?v=20270102p">
+    <link rel="stylesheet" href="../../hot-spots.css?v=20270103a">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102v" defer></script>
+    <script src="../../hot-spots.js?v=20270103a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -112,6 +112,23 @@
               <strong id="lab-min-status">—</strong>
             </div>
             <p class="lab-verdict" id="lab-verdict">依次点击各个顶点；点第一个顶点或按 Enter 闭合。</p>
+          </div>
+
+          <div class="lab-eigenmodes" id="lab-eigenmodes" hidden>
+            <span class="lab-eigenmodes-label">λ₁ 重根：两个独立方向</span>
+            <div
+              class="lab-eigenmodes-buttons"
+              role="group"
+              aria-label="选择 λ₁ 的一个独立特征方向"
+            >
+              <button class="lab-eigenmode" type="button" data-eigen-mode="0" aria-pressed="true">
+                方向 1
+              </button>
+              <button class="lab-eigenmode" type="button" data-eigen-mode="1" aria-pressed="false">
+                方向 2
+              </button>
+            </div>
+            <span class="lab-eigenmodes-hint">任意线性组合仍是同一个 λ₁ 的特征函数。</span>
           </div>
 
           <div class="lab-understage">
@@ -425,7 +442,7 @@
           <article>
             <h3>最慢的散热方式</h3>
             <p>边界绝热时 <i>∂ₙu = 0</i>，任何温度不平衡最终都会趋向第一非零 Neumann 特征函数：<i>−Δu = λ₁u</i>。它的两个极值，就是 Rauch 的热点问题关心的对象。</p>
-            <p>在正多边形等对称区域，λ₁ 可能是重根；这时会有多个同样慢的方向。页面固定显示其中一个等价方向，不随区域平移而翻转。</p>
+            <p>在正多边形等对称区域，λ₁ 可能是重根；这时会有两个独立方向，任意线性组合仍然是同一个 λ₁ 的特征函数。出现重根时，热点模式会在读数旁显示“重根 ×2”，并允许在“方向 1”和“方向 2”之间切换。</p>
           </article>
           <article>
             <h3>图层的含义</h3>

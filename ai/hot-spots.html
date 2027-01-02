@@ -18,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../hot-spots.css?v=20270102p">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270103a">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102v" defer></script>
+    <script src="../hot-spots.js?v=20270103a" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -115,6 +115,23 @@
               <strong id="lab-min-status">—</strong>
             </div>
             <p class="lab-verdict" id="lab-verdict">Click points in order; click the first point or press Enter to close.</p>
+          </div>
+
+          <div class="lab-eigenmodes" id="lab-eigenmodes" hidden>
+            <span class="lab-eigenmodes-label">λ₁ repeated: two independent directions</span>
+            <div
+              class="lab-eigenmodes-buttons"
+              role="group"
+              aria-label="Choose an independent λ₁ eigen-direction"
+            >
+              <button class="lab-eigenmode" type="button" data-eigen-mode="0" aria-pressed="true">
+                Direction 1
+              </button>
+              <button class="lab-eigenmode" type="button" data-eigen-mode="1" aria-pressed="false">
+                Direction 2
+              </button>
+            </div>
+            <span class="lab-eigenmodes-hint">Any linear combination is the same λ₁ eigenfunction.</span>
           </div>
 
           <div class="lab-understage">
@@ -437,7 +454,9 @@
             </p>
             <p>
               On symmetric regions such as regular polygons, λ₁ can have multiplicity greater than one.
-              The page fixes one equivalent orientation so it does not flip when the region is translated.
+              The two independent directions span the repeated eigenspace; any linear combination is still
+              an eigenfunction with the same λ₁. When this happens, Hot spot mode shows “repeated ×2” and
+              lets you switch between Direction 1 and Direction 2.
             </p>
           </article>
           <article>
