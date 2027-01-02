@@ -68,6 +68,8 @@
   const RINGS = 14;
   const MAX_VERTICES = 64;
   const MAX_ANGLE_PARTS = 32;
+  const MARQUEE_THRESHOLD = 3;
+  const MARQUEE_HIT_PADDING = 4;
   const MESH_TARGET_VERTICES = 560;
   const MIN_REGULAR_RADIUS = 0.1;
   const MAX_REGULAR_RADIUS = 5;
@@ -150,8 +152,10 @@
           point: "点击空白处加点；点击对象可让点留在该对象上。",
           segment: "依次点击两个点，把它们连成线段。",
           line: "点击两个点，作出过这两点的直线。",
-          select: "点击一个对象来选取。选中的闭合图形会成为求解区域。",
-          delete: "点击一个对象，删除它以及依赖它的对象。",
+          select:
+            "拖动画出虚线框，碰到的点、线、面都会被选取；单击对象只选它。选中的闭合图形会成为求解区域。",
+          delete:
+            "已有选取时，点击本按钮一次删除所选对象；没有选取时，点击一个对象删除它以及依赖它的对象。",
           midpoint: "点击两个点、一条线段、多边形边，或一个圆、圆弧、扇形。",
           perpendicular: "先点击直线、线段或边，再点击一个点。",
           parallel: "先点击直线、线段或边，再点击一个点。",
@@ -204,6 +208,7 @@
           angleNeedPoints: "要分成三份或更多，请用三个点开始。",
           pointExists: "这里已经有一个点。",
           centerSelected: "圆心已经是一个点；已将它高亮。",
+          selectionHint: (n) => `已选 ${n} 个对象；点击“删除”按钮或按 Delete 键删除。`,
           arcDegenerate: "换一个终点方向。",
           circleDegenerate: "换一个点作为半径端点。",
           invalidRegion: "这个图形不是求解器可用的简单闭合区域。",
@@ -255,8 +260,10 @@
           point: "Click to add a point; click an object to keep it on that object.",
           segment: "Click two points to connect them with a segment.",
           line: "Click two points to draw the line through both.",
-          select: "Click an object to select it. A closed shape becomes the hot-spot region.",
-          delete: "Click an object to delete it and the objects built from it.",
+          select:
+            "Drag a dashed box to select the points, lines and faces it touches; click one object to select just it. A selected closed shape becomes the hot-spot region.",
+          delete:
+            "With a selection, click this button once to delete the selected objects; with no selection, click an object to delete it and the objects built from it.",
           midpoint: "Click two points, a segment, polygon edge, or a circle, arc or sector.",
           perpendicular: "Click a line, segment or edge, then a point.",
           parallel: "Click a line, segment or edge, then a point.",
@@ -310,6 +317,8 @@
           angleNeedPoints: "Use three points to divide an angle into more than two parts.",
           pointExists: "A point is already there.",
           centerSelected: "The center is already a point; it is highlighted.",
+          selectionHint: (n) =>
+            `${n} object${n === 1 ? "" : "s"} selected; click Delete or press the Delete key to remove them.`,
           arcDegenerate: "Choose a different end direction.",
           circleDegenerate: "Choose a different point for the radius.",
           invalidRegion: "This shape is not a simple closed region for the solver.",
@@ -327,7 +336,8 @@
     tool: "polygon",
     mode: "drawing",
     draft: null,
-    selection: null,
+    selection: [],
+    marquee: null,
     regularSides: 6,
     regularRadius: 1,
     angleParts: 2,
@@ -2554,6 +2564,9 @@
         if (points === 2) return STR.step.sectorEnd;
       }
     }
+    if (state.selection.length) {
+      return STR.message.selectionHint(state.selection.length);
+    }
     return STR.tool[tool] || "";
   }
 
@@ -3957,6 +3970,7 @@
     if (!state.mesh) {
       drawGeometry(overlayCtx);
       drawDraft(overlayCtx);
+      drawSelectionMarquee(overlayCtx);
       return;
     }
     projectScreenVertices();
@@ -4014,6 +4028,7 @@
       }
     }
     drawDraft(overlayCtx);
+    drawSelectionMarquee(overlayCtx);
     overlayCtx.restore();
   }
 
@@ -4142,7 +4157,7 @@
     updateExtremeLegend(null);
   }
   function isSelectedObject(id) {
-    return state.selection !== null && state.selection === id;
+    return state.selection.includes(id);
   }
 
   function draftUsesPointId(id) {
@@ -4594,6 +4609,18 @@
       clearTimeout(state.messageTimer);
       state.messageTimer = null;
     }
+  }
+
+  function drawSelectionMarquee(ctx) {
+    if (!state.marquee || !colors) return;
+    ctx.save();
+    ctx.fillStyle = rgba(colors.accent, 0.08);
+    ctx.fillRect(state.marquee.x, state.marquee.y, state.marquee.w, state.marquee.h);
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = rgba(colors.accent, 0.95);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(state.marquee.x, state.marquee.y, state.marquee.w, state.marquee.h);
+    ctx.restore();
   }
 
   function showMessage(message) {
@@ -5064,7 +5091,8 @@
     }
     if (opts.activeId !== undefined) state.activeRegionId = opts.activeId;
     pushUndoSnapshot(before);
-    state.selection = null;
+    state.selection = [];
+    state.marquee = null;
     state.draft = null;
     clearMessage();
     if (opts.toolAfter) state.tool = opts.toolAfter;
@@ -5112,7 +5140,8 @@
     const previous = state.undoStack.pop();
     pushRedoSnapshot(current);
     state.draft = null;
-    state.selection = null;
+    state.selection = [];
+    state.marquee = null;
     clearMessage();
     restoreScene(previous);
     chooseActiveRegionFallback();
@@ -5128,7 +5157,8 @@
     const next = state.redoStack.pop();
     state.undoStack.push(current);
     if (state.undoStack.length > 100) state.undoStack.shift();
-    state.selection = null;
+    state.selection = [];
+    state.marquee = null;
     clearMessage();
     restoreScene(next);
     chooseActiveRegionFallback();
@@ -5140,13 +5170,18 @@
 
   function setTool(tool) {
     if (!STR.tool[tool]) return;
+    if (tool === "delete" && state.selection.length) {
+      deleteObjectsByIds(state.selection);
+      return;
+    }
     if (state.tool === tool) {
       if (state.draft) cancelDraft();
       return;
     }
     state.tool = tool;
     state.draft = null;
-    state.selection = null;
+    state.selection = [];
+    state.marquee = null;
     clearMessage();
     updateControls();
     updateCursor();
@@ -5154,12 +5189,20 @@
   }
 
   function deleteObjectById(id) {
-    if (!Number.isFinite(id)) return false;
+    return deleteObjectsByIds([id]);
+  }
+
+  function deleteObjectsByIds(ids) {
+    const rootIds = (Array.isArray(ids) ? ids : [ids]).filter(
+      (id) => Number.isFinite(id) && byId.has(id)
+    );
+    if (!rootIds.length) return false;
     const before = sceneSnapshot();
-    const doomed = dependentClosure([id]);
+    const doomed = dependentClosure(rootIds);
     state.objects = state.objects.filter((object) => !doomed.has(object.id));
-    if (state.selection !== null && doomed.has(state.selection)) state.selection = null;
+    state.selection = state.selection.filter((id) => !doomed.has(id));
     state.draft = null;
+    state.marquee = null;
     evaluateAllObjects();
     chooseActiveRegionFallback();
     pushUndoSnapshot(before);
@@ -5171,25 +5214,228 @@
     return true;
   }
 
-  function toolSelectAt(sx, sy, padding) {
-    const hit = findAnyObjectAt(sx, sy, padding);
-    if (!hit) {
-      state.selection = null;
-      clearMessage();
-      updateControls();
-      updateCursor();
-      requestRender();
-      return;
-    }
-    state.selection = hit.object.id;
-    if (isClosedRegionObject(hit.object) && state.activeRegionId !== hit.object.id) {
-      state.activeRegionId = hit.object.id;
+  function setSelection(ids) {
+    const wanted = new Set(ids.filter((id) => Number.isFinite(id) && byId.has(id)));
+    state.selection = state.objects
+      .filter((object) => wanted.has(object.id) && object.valid)
+      .map((object) => object.id);
+    const closed = state.objects.filter(
+      (object) => wanted.has(object.id) && isClosedRegionObject(object)
+    );
+    if (closed.length && !closed.some((object) => object.id === state.activeRegionId)) {
+      state.activeRegionId = closed[closed.length - 1].id;
       syncActiveRegion({ force: true });
     }
     clearMessage();
     updateControls();
     updateCursor();
     requestRender();
+  }
+
+  function toolSelectAt(sx, sy, padding) {
+    const hit = findAnyObjectAt(sx, sy, padding);
+    setSelection(hit ? [hit.object.id] : []);
+  }
+
+  function selectionRectFromPoints(a, b) {
+    const x = Math.min(a.x, b.x);
+    const y = Math.min(a.y, b.y);
+    return {
+      x,
+      y,
+      w: Math.max(a.x, b.x) - x,
+      h: Math.max(a.y, b.y) - y,
+    };
+  }
+
+  function selectionWorldRect(rect) {
+    const first = screenToWorld(rect.x, rect.y);
+    const second = screenToWorld(rect.x + rect.w, rect.y + rect.h);
+    const padding = MARQUEE_HIT_PADDING / Math.max(view.scale, 1e-6);
+    return {
+      minX: Math.min(first.x, second.x) - padding,
+      maxX: Math.max(first.x, second.x) + padding,
+      minY: Math.min(first.y, second.y) - padding,
+      maxY: Math.max(first.y, second.y) + padding,
+    };
+  }
+
+  function worldRectCorners(rect) {
+    return [
+      { x: rect.minX, y: rect.minY },
+      { x: rect.maxX, y: rect.minY },
+      { x: rect.maxX, y: rect.maxY },
+      { x: rect.minX, y: rect.maxY },
+    ];
+  }
+
+  function pointInWorldRect(point, rect) {
+    return (
+      point.x >= rect.minX &&
+      point.x <= rect.maxX &&
+      point.y >= rect.minY &&
+      point.y <= rect.maxY
+    );
+  }
+
+  function segmentTouchesWorldRect(a, b, rect) {
+    if (pointInWorldRect(a, rect) || pointInWorldRect(b, rect)) return true;
+    const corners = worldRectCorners(rect);
+    for (let i = 0; i < 4; i += 1) {
+      if (segmentsIntersect(a, b, corners[i], corners[(i + 1) % 4])) return true;
+    }
+    return false;
+  }
+
+  function polygonTouchesWorldRect(object, rect) {
+    const points = polygonPointObjects(object);
+    if (!points || points.length < 3) return false;
+    if (points.some((point) => pointInWorldRect(point, rect))) return true;
+    for (let i = 0; i < points.length; i += 1) {
+      if (
+        segmentTouchesWorldRect(
+          points[i],
+          points[(i + 1) % points.length],
+          rect
+        )
+      ) {
+        return true;
+      }
+    }
+    return worldRectCorners(rect).some((corner) =>
+      pointInPolygonWorld(object, corner.x, corner.y)
+    );
+  }
+
+  function circleTouchesWorldRect(object, rect) {
+    const nearestX = clamp(object.cx, rect.minX, rect.maxX);
+    const nearestY = clamp(object.cy, rect.minY, rect.maxY);
+    return Math.hypot(object.cx - nearestX, object.cy - nearestY) <= object.r + 1e-9;
+  }
+
+  function pointAngleOnArc(object, x, y) {
+    const angle = Math.atan2(y - object.cy, x - object.cx);
+    return normalizeAngle(angle - object.a0) <= object.sweep + 1e-9;
+  }
+
+  function arcTouchesWorldRect(object, rect) {
+    if (!(object.r > 1e-9)) return false;
+    const startX = object.cx + Math.cos(object.a0) * object.r;
+    const startY = object.cy + Math.sin(object.a0) * object.r;
+    const endAngle = object.a0 + object.sweep;
+    const endX = object.cx + Math.cos(endAngle) * object.r;
+    const endY = object.cy + Math.sin(endAngle) * object.r;
+    if (
+      pointInWorldRect({ x: startX, y: startY }, rect) ||
+      pointInWorldRect({ x: endX, y: endY }, rect)
+    ) {
+      return true;
+    }
+    const radius2 = object.r * object.r;
+    for (const x of [rect.minX, rect.maxX]) {
+      const dx = x - object.cx;
+      if (Math.abs(dx) > object.r + 1e-9) continue;
+      const dy = Math.sqrt(Math.max(0, radius2 - dx * dx));
+      for (const y of [object.cy + dy, object.cy - dy]) {
+        if (
+          y >= rect.minY - 1e-9 &&
+          y <= rect.maxY + 1e-9 &&
+          pointAngleOnArc(object, x, y)
+        ) {
+          return true;
+        }
+      }
+    }
+    for (const y of [rect.minY, rect.maxY]) {
+      const dy = y - object.cy;
+      if (Math.abs(dy) > object.r + 1e-9) continue;
+      const dx = Math.sqrt(Math.max(0, radius2 - dy * dy));
+      for (const x of [object.cx + dx, object.cx - dx]) {
+        if (
+          x >= rect.minX - 1e-9 &&
+          x <= rect.maxX + 1e-9 &&
+          pointAngleOnArc(object, x, y)
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function sectorTouchesWorldRect(object, rect) {
+    const center = { x: object.cx, y: object.cy };
+    if (pointInWorldRect(center, rect)) return true;
+    if (
+      worldRectCorners(rect).some((corner) =>
+        pointInSectorWorld(object, corner.x, corner.y)
+      )
+    ) {
+      return true;
+    }
+    const start = {
+      x: object.cx + Math.cos(object.a0) * object.r,
+      y: object.cy + Math.sin(object.a0) * object.r,
+    };
+    const endAngle = object.a0 + object.sweep;
+    const end = {
+      x: object.cx + Math.cos(endAngle) * object.r,
+      y: object.cy + Math.sin(endAngle) * object.r,
+    };
+    if (
+      segmentTouchesWorldRect(center, start, rect) ||
+      segmentTouchesWorldRect(center, end, rect)
+    ) {
+      return true;
+    }
+    return arcTouchesWorldRect(object, rect);
+  }
+
+  function lineTouchesWorldRect(object, rect) {
+    if (!Number.isFinite(object.px) || !Number.isFinite(object.py)) return false;
+    if (Math.abs(object.dx) + Math.abs(object.dy) < 1e-12) {
+      return false;
+    }
+    let min = Infinity;
+    let max = -Infinity;
+    for (const corner of worldRectCorners(rect)) {
+      const side =
+        object.dx * (corner.y - object.py) - object.dy * (corner.x - object.px);
+      min = Math.min(min, side);
+      max = Math.max(max, side);
+    }
+    return min <= 1e-9 && max >= -1e-9;
+  }
+
+  function objectTouchesSelection(object, rect) {
+    if (!object.valid) return false;
+    if (object.type === "point") return pointInWorldRect(object, rect);
+    if (object.type === "line") {
+      if (object.kind === "segment") {
+        const a = byId.get(object.a);
+        const b = byId.get(object.b);
+        if (!a || !b || !a.valid || !b.valid) return false;
+        return segmentTouchesWorldRect(a, b, rect);
+      }
+      return lineTouchesWorldRect(object, rect);
+    }
+    if (object.type === "polygon") return polygonTouchesWorldRect(object, rect);
+    if (object.type === "circle") return circleTouchesWorldRect(object, rect);
+    if (object.type === "arc") return arcTouchesWorldRect(object, rect);
+    if (object.type === "sector") return sectorTouchesWorldRect(object, rect);
+    return false;
+  }
+
+  function objectsTouchedBySelectionRect(rect) {
+    const worldRect = selectionWorldRect(rect);
+    return state.objects
+      .filter((object) => objectTouchesSelection(object, worldRect))
+      .map((object) => object.id);
+  }
+
+  function toolSelectMarquee(start, end) {
+    const rect = selectionRectFromPoints(start, end);
+    setSelection(objectsTouchedBySelectionRect(rect));
   }
 
   function toolDeleteAt(sx, sy, padding) {
@@ -5223,7 +5469,7 @@
       showMessage(STR.message.invalidConstruction);
       return;
     }
-    state.selection = center.id;
+    state.selection = [center.id];
     showMessage(STR.message.centerSelected);
     updateCursor();
     requestRender();
@@ -6210,6 +6456,21 @@
       event.preventDefault();
       return;
     }
+    if (state.tool === "select") {
+      clearMessage();
+      state.interaction = {
+        type: "marquee-select",
+        pointerId: event.pointerId,
+        startX: point.x,
+        startY: point.y,
+        moved: false,
+      };
+      state.marquee = null;
+      dom.overlay.setPointerCapture?.(event.pointerId);
+      updateCursor();
+      event.preventDefault();
+      return;
+    }
     handleToolClick(point.x, point.y, event);
     event.preventDefault();
   }
@@ -6221,6 +6482,21 @@
     const interaction = state.interaction;
     if (interaction) {
       if (interaction.pointerId !== undefined && interaction.pointerId !== event.pointerId) return;
+      if (interaction.type === "marquee-select") {
+        const distance = Math.hypot(
+          point.x - interaction.startX,
+          point.y - interaction.startY
+        );
+        if (!interaction.moved && distance < MARQUEE_THRESHOLD) return;
+        interaction.moved = true;
+        state.marquee = selectionRectFromPoints(
+          { x: interaction.startX, y: interaction.startY },
+          point
+        );
+        requestRender();
+        event.preventDefault();
+        return;
+      }
       if (interaction.type === "drag-point") {
         const distance = Math.hypot(
           point.x - interaction.startX,
@@ -6284,6 +6560,14 @@
       finalizePointDrag(interaction);
     } else if (interaction.type === "drag-object") {
       finalizeObjectDrag(interaction);
+    } else if (interaction.type === "marquee-select") {
+      const start = { x: interaction.startX, y: interaction.startY };
+      state.marquee = null;
+      if (interaction.moved) {
+        toolSelectMarquee(start, point);
+      } else {
+        toolSelectAt(start.x, start.y, event.pointerType === "touch" ? 17 : 10);
+      }
     }
     if (
       (interaction.type === "pan" || interaction.type === "drag-object") &&
@@ -6315,6 +6599,8 @@
       finalizePointDrag(interaction);
     } else if (interaction.type === "drag-object") {
       finalizeObjectDrag(interaction);
+    } else if (interaction.type === "marquee-select") {
+      state.marquee = null;
     }
     updateCursor();
     requestRender();
@@ -6353,12 +6639,9 @@
       if (state.draft) {
         event.preventDefault();
         cancelDraft();
-      } else if (state.selection !== null) {
+      } else if (state.selection.length) {
         event.preventDefault();
-        state.selection = null;
-        clearMessage();
-        updateControls();
-        requestRender();
+        setSelection([]);
       }
       return;
     }
@@ -6379,9 +6662,9 @@
         removeLastDraftPick();
         return;
       }
-      if (state.selection !== null) {
+      if (state.selection.length) {
         event.preventDefault();
-        deleteObjectById(state.selection);
+        deleteObjectsByIds(state.selection);
       }
     }
   }
