@@ -27,6 +27,7 @@
     functionCanvas: $("lab-function-canvas"),
     functionRegionTools: $("lab-function-regions"),
     functionRegionSelect: $("lab-function-region-select"),
+    functionPointLimit: $("lab-function-point-limit"),
     functionUse: $("lab-function-use"),
     functionExamples: Array.from(document.querySelectorAll("[data-function-example]")),
     readout: document.querySelector(".lab-readout"),
@@ -71,6 +72,7 @@
   const TAU = Math.PI * 2;
   const RINGS = 14;
   const MAX_VERTICES = 64;
+  const DEFAULT_FUNCTION_POINT_LIMIT = 24;
   const MAX_ANGLE_PARTS = 32;
   const MARQUEE_THRESHOLD = 3;
   const MARQUEE_HIT_PADDING = 4;
@@ -164,6 +166,9 @@
           useRegion: "送入热点模式",
           regionUnavailable: "这个闭合区域太小，或形状无法用于热点求解。",
           regionCommitFailed: "没能把闭合区域加入主画板。",
+          regionTooFewPoints:
+            "按现在的“最多点数”，这个区域无法形成有效的简单边界。请把点数调大。",
+          regionUsed: (count) => `已送入 ${count} 个边界点。`,
           placeholder: "输入两条函数，绘制它们的图像和闭合区域。",
           title: (first, second) => `y = ${first},  y = ${second}`,
           aria: (first, second, min, max, count) =>
@@ -291,6 +296,9 @@
           useRegion: "Use in Hot spot mode",
           regionUnavailable: "This closed region is too small or too irregular for the solver.",
           regionCommitFailed: "The closed region could not be added to the drawing.",
+          regionTooFewPoints:
+            "This region cannot form a valid simple boundary with the current point limit. Increase Max points.",
+          regionUsed: (count) => `Added ${count} boundary points.`,
           placeholder: "Enter two functions to draw their graphs and closed regions.",
           title: (first, second) => `y = ${first},  y = ${second}`,
           aria: (first, second, min, max, count) =>
@@ -993,7 +1001,12 @@
     return points.filter((_, index) => keep[index]);
   }
 
-  function functionRegionPolygon(region) {
+  function functionRegionPolygon(region, maxVertices = MAX_VERTICES) {
+    const pointLimit = clamp(
+      Math.round(Number(maxVertices) || MAX_VERTICES),
+      3,
+      MAX_VERTICES
+    );
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -1011,7 +1024,7 @@
     for (let attempt = 0; attempt < 48; attempt += 1) {
       const top = simplifyFunctionCurve(region.topPoints, tolerance);
       const bottom = simplifyFunctionCurve(region.bottomPoints, tolerance);
-      if (top.length + bottom.length - 2 <= MAX_VERTICES) {
+      if (top.length + bottom.length - 2 <= pointLimit) {
         const candidate = top.slice();
         for (let index = bottom.length - 2; index >= 1; index -= 1) {
           candidate.push(bottom[index]);
@@ -4061,6 +4074,20 @@
     return { minX, maxX, minY, maxY };
   }
 
+  function functionPointLimitValue() {
+    const input = dom.functionPointLimit;
+    if (!input) return DEFAULT_FUNCTION_POINT_LIMIT;
+    const raw = String(input.value).trim();
+    const parsed = raw === "" ? NaN : Number(raw);
+    if (!Number.isFinite(parsed)) {
+      input.value = String(DEFAULT_FUNCTION_POINT_LIMIT);
+      return DEFAULT_FUNCTION_POINT_LIMIT;
+    }
+    const limit = clamp(Math.round(parsed), 3, MAX_VERTICES);
+    if (String(limit) !== input.value) input.value = String(limit);
+    return limit;
+  }
+
   function useFunctionRegion() {
     const regions = functionPlot.closedRegions;
     const region = regions[functionPlot.selectedRegion];
@@ -4072,22 +4099,32 @@
       setFunctionMessage(STR.graph.regionUnavailable, "error");
       return false;
     }
+    const polygon = functionRegionPolygon(region, functionPointLimitValue());
+    if (
+      !polygon ||
+      !polygon.solverValid ||
+      !Array.isArray(polygon.points) ||
+      !polygonIsValid(polygon.points)
+    ) {
+      setFunctionMessage(STR.graph.regionTooFewPoints, "error");
+      return false;
+    }
     const before = sceneSnapshot();
-    const pointIds = region.polygon.map((point) =>
+    const pointIds = polygon.points.map((point) =>
       createPointFromEntry({ x: point.x, y: point.y })
     );
-    const polygon = addObject({ type: "polygon", points: pointIds });
+    const addedPolygon = addObject({ type: "polygon", points: pointIds });
     const committed = commitNewObjects(
       before,
-      pointIds.concat(polygon.id),
+      pointIds.concat(addedPolygon.id),
       {
-        activeId: polygon.id,
+        activeId: addedPolygon.id,
         toolAfter: "move",
         message: STR.graph.regionCommitFailed,
       }
     );
     if (!committed) return false;
-    const bounds = polygonBoundsFromPoints(region.polygon);
+    const bounds = polygonBoundsFromPoints(polygon.points);
     if (bounds) {
       viewFit = bounds;
       view.panX = 0;
@@ -4095,6 +4132,7 @@
     }
     setMode("drawing");
     setFieldMode("eigen");
+    showMessage(STR.graph.regionUsed(polygon.points.length));
     return true;
   }
 

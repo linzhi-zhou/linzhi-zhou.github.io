@@ -311,12 +311,34 @@
   font-size: 12px;
 }
 
+.lab-function-point-limit {
+  width: 68px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .lab-function-regions .lab-function-use {
   flex: 0 0 auto;
   height: 34px;
   padding: 6px 12px;
   font-size: 12px;
   line-height: 1.2;
+}
+
+.lab-function-regions-note {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
 .lab-function-stage {
@@ -1334,6 +1356,7 @@
   }
 
   .lab-function-region-select,
+  .lab-function-point-limit,
   .lab-function-regions .lab-function-use {
     flex: 1 1 100%;
     width: 100%;

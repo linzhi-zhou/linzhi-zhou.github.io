@@ -18,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../hot-spots.css?v=20270102o">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270102p">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102u" defer></script>
+    <script src="../hot-spots.js?v=20270102v" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -138,7 +138,7 @@
           <div class="lab-function-workspace" id="lab-function-workspace" hidden>
             <div class="lab-function-head">
               <p class="lab-kicker">Function plotting</p>
-              <p class="lab-function-sub">Enter two functions y = f(x) and y = g(x) over an x interval. A region is closed only where the curves meet at both ends; a tangency (a repeated root) also counts as a meeting point, and the coordinate axes do not close it. The selected region can be sent to the hot-spot solver.</p>
+              <p class="lab-function-sub">Enter two functions y = f(x) and y = g(x) over an x interval. A region is closed only where the curves meet at both ends; a tangency (a repeated root) also counts as a meeting point, and the coordinate axes do not close it. The selected region can be sent to the hot-spot solver, and you can set a maximum point count when sending it.</p>
             </div>
             <form class="lab-function-form" id="lab-function-form" novalidate>
               <div class="lab-function-equations">
@@ -167,7 +167,10 @@
             <div class="lab-function-regions" id="lab-function-regions" hidden>
               <label class="lab-function-regions-label" for="lab-function-region-select">Closed region</label>
               <select class="lab-function-region-select" id="lab-function-region-select"></select>
+              <label class="lab-function-regions-label lab-function-points-label" for="lab-function-point-limit">Max points</label>
+              <input class="lab-function-point-limit" id="lab-function-point-limit" type="number" min="3" max="64" step="1" value="24" inputmode="numeric" aria-describedby="lab-function-region-note" title="Maximum boundary points to keep; fewer may be used, and too few can make the boundary invalid.">
               <button class="lab-btn lab-function-use" id="lab-function-use" type="button">Use in Hot spot mode</button>
+              <p class="lab-function-regions-note" id="lab-function-region-note">Key points are chosen from the shape, so the actual count may be below the limit. The region enters as a polygonal boundary: curved parts are approximated by these points, and dragging a vertex makes the two adjacent edges straight. More points follow the original curves more closely. For true circular arcs, use the circle, arc, or sector tools on the drawing board.</p>
             </div>
             <div class="lab-function-foot">
               <div class="lab-function-examples" role="group" aria-label="Example function pairs">

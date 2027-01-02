@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../../hot-spots.css?v=20270102o">
+    <link rel="stylesheet" href="../../hot-spots.css?v=20270102p">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102u" defer></script>
+    <script src="../../hot-spots.js?v=20270102v" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -135,7 +135,7 @@
           <div class="lab-function-workspace" id="lab-function-workspace" hidden>
             <div class="lab-function-head">
               <p class="lab-kicker">函数作图</p>
-              <p class="lab-function-sub">输入两条函数 y = f(x) 和 y = g(x)，以及 x 的区间。只有两条曲线自己在两端相遇时，才会围成闭合区域；相切（重根）也算相遇点，闭合边界不使用坐标轴。选中的区域可以送入热点求解。</p>
+              <p class="lab-function-sub">输入两条函数 y = f(x) 和 y = g(x)，以及 x 的区间。只有两条曲线自己在两端相遇时，才会围成闭合区域；相切（重根）也算相遇点，闭合边界不使用坐标轴。选中的区域可以送入热点求解，送入时可指定最多点数。</p>
             </div>
             <form class="lab-function-form" id="lab-function-form" novalidate>
               <div class="lab-function-equations">
@@ -164,7 +164,10 @@
             <div class="lab-function-regions" id="lab-function-regions" hidden>
               <label class="lab-function-regions-label" for="lab-function-region-select">闭合区域</label>
               <select class="lab-function-region-select" id="lab-function-region-select"></select>
+              <label class="lab-function-regions-label lab-function-points-label" for="lab-function-point-limit">最多点数</label>
+              <input class="lab-function-point-limit" id="lab-function-point-limit" type="number" min="3" max="64" step="1" value="24" inputmode="numeric" aria-describedby="lab-function-region-note" title="最多保留多少个边界点；实际点数可能更少，点太少可能无法形成有效边界。">
               <button class="lab-btn lab-function-use" id="lab-function-use" type="button">送入热点模式</button>
+              <p class="lab-function-regions-note" id="lab-function-region-note">系统按形状挑选关键点，实际点数可能少于上限。送入后是折线多边形：弧线用这些点近似，拖动一个顶点后，相邻两段会变成直线。点数越多，边界越接近原曲线；要保留真正的圆弧，请用主画板的圆、圆弧或扇形工具。</p>
             </div>
             <div class="lab-function-foot">
               <div class="lab-function-examples" role="group" aria-label="示例函数对">
