@@ -71,6 +71,10 @@
   const MARQUEE_THRESHOLD = 3;
   const MARQUEE_HIT_PADDING = 4;
   const MESH_TARGET_VERTICES = 560;
+  // A contour can pass exactly through a mesh node or along a mesh edge, most
+  // visibly on the zero level of a symmetric mode. Keep those intersections
+  // instead of dropping the triangle's contour segment.
+  const CONTOUR_EPS = 1e-9;
   const MIN_REGULAR_RADIUS = 0.1;
   const MAX_REGULAR_RADIUS = 5;
   // Freehand edges get a six-degree detent; construction tools keep their
@@ -3813,9 +3817,10 @@
     }
   }
 
-  function addContourToPath(path, level) {
+  function forEachContourSegment(level, callback) {
     const values = state.fieldData;
     const mesh = state.mesh;
+    if (!values || !mesh) return;
     const tri = mesh.tri;
     const sx = overlayScreenX;
     const sy = overlayScreenY;
@@ -3826,34 +3831,53 @@
       const a = values[i0] - level;
       const b = values[i1] - level;
       const c = values[i2] - level;
-      let count = 0;
-      let firstX = 0;
-      let firstY = 0;
-      let secondX = 0;
-      let secondY = 0;
+      const points = [];
+      const addPoint = (x, y) => {
+        for (let p = 0; p < points.length; p += 1) {
+          if (
+            Math.abs(points[p][0] - x) < 1e-6 &&
+            Math.abs(points[p][1] - y) < 1e-6
+          ) {
+            return;
+          }
+        }
+        points.push([x, y]);
+      };
 
       const addCrossing = (u, v, from, to) => {
-        if (!((u > 0 && v < 0) || (u < 0 && v > 0))) return;
+        if (
+          !(
+            (u > CONTOUR_EPS && v < -CONTOUR_EPS) ||
+            (u < -CONTOUR_EPS && v > CONTOUR_EPS)
+          )
+        ) {
+          return;
+        }
         const parameter = u / (u - v);
         const x = sx[from] + (sx[to] - sx[from]) * parameter;
         const y = sy[from] + (sy[to] - sy[from]) * parameter;
-        if (count === 0) {
-          firstX = x;
-          firstY = y;
-        } else {
-          secondX = x;
-          secondY = y;
-        }
-        count += 1;
+        addPoint(x, y);
       };
+
+      if (Math.abs(a) <= CONTOUR_EPS) addPoint(sx[i0], sy[i0]);
+      if (Math.abs(b) <= CONTOUR_EPS) addPoint(sx[i1], sy[i1]);
+      if (Math.abs(c) <= CONTOUR_EPS) addPoint(sx[i2], sy[i2]);
       addCrossing(a, b, i0, i1);
       addCrossing(b, c, i1, i2);
       addCrossing(c, a, i2, i0);
-      if (count === 2) {
-        path.moveTo(firstX, firstY);
-        path.lineTo(secondX, secondY);
+      // Three zero vertices mean the whole triangle is at the contour level
+      // (including an all-zero field); that is not a one-dimensional curve.
+      if (points.length === 2) {
+        callback(points[0][0], points[0][1], points[1][0], points[1][1]);
       }
     }
+  }
+
+  function addContourToPath(path, level) {
+    forEachContourSegment(level, (x0, y0, x1, y1) => {
+      path.moveTo(x0, y0);
+      path.lineTo(x1, y1);
+    });
   }
 
   function roundedRect(ctx, x, y, width, height, radius) {
@@ -7282,6 +7306,15 @@
         signedArea,
         radialCenter,
         selectCircleCenter,
+        contourSegments: (level = 0) => {
+          if (!state.mesh || !state.fieldData) return [];
+          projectScreenVertices();
+          const segments = [];
+          forEachContourSegment(level, (x0, y0, x1, y1) => {
+            segments.push([x0, y0, x1, y1]);
+          });
+          return segments;
+        },
       };
     }
   }
