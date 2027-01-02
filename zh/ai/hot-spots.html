@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../../hot-spots.css?v=20270102c">
+    <link rel="stylesheet" href="../../hot-spots.css?v=20270102d">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102d" defer></script>
+    <script src="../../hot-spots.js?v=20270102e" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -72,7 +72,7 @@
               aria-label="可交互的多边形编辑器与温度场。点击放置多边形顶点；闭合后可拖动顶点改形。"
             ></canvas>
             <div class="lab-equation" id="lab-equation" hidden>−Δu = λ₁u · ∂ₙu = 0</div>
-            <div class="lab-hint" id="lab-hint">在画布上依次点击放置顶点。</div>
+            <div class="lab-hint" id="lab-hint">多边形模式 · 点击画布添加顶点。</div>
           </div>
 
           <div class="lab-readout" aria-live="polite">
@@ -137,17 +137,17 @@
               <div class="lab-tool-grid" role="group" aria-label="编辑工具">
                 <button class="lab-tool" id="lab-insert-point" type="button" aria-pressed="false" title="拆开最近的边并插入新顶点" disabled>
                   <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                    <path d="M4 23.5 11 11l17 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="17" cy="17.5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                    <path d="M17 14.1v6.8M13.6 17.5h6.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M4 18h24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    <circle cx="16" cy="18" r="4.7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="M16 14.3v7.4M12.3 18h7.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                   </svg>
                   <span>插入顶点</span>
                 </button>
                 <button class="lab-tool" id="lab-remove-point" type="button" aria-pressed="false" title="删除一个顶点" disabled>
                   <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                    <path d="M4 23.5 11 11l17 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="17" cy="17.5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                    <path d="m15 15.5 4 4m0-4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M4 18h24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    <circle cx="16" cy="18" r="4.7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="m13.5 15.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                   </svg>
                   <span>删除顶点</span>
                 </button>

@@ -17,11 +17,9 @@
     minStatus: $("lab-min-status"),
     verdict: $("lab-verdict"),
     tabs: Array.from(document.querySelectorAll(".lab-tab")),
-    shape: $("lab-shape"),
-    shapeActions: $("lab-shape-actions"),
+    toolMove: $("lab-tool-move"),
     resetShape: $("lab-reset-shape"),
     drawShape: $("lab-draw-shape"),
-    vertexTools: $("lab-vertex-tools"),
     insertPoint: $("lab-insert-point"),
     removePoint: $("lab-remove-point"),
     drawTools: $("lab-draw-tools"),
@@ -78,6 +76,7 @@
         play: "继续",
         pause: "暂停",
         vertexLabel: "顶点",
+        drawHint: "多边形模式 · 点击画布添加顶点。",
         drawPrompt: "依次点击放置顶点；点第一个顶点或按 Enter 闭合。",
         drawInvalid: "这个多边形自交或已经塌缩。撤销一点，或移动顶点。",
         insertHint: "在区域内或外点击；最近的一条边会被拆开并与新顶点连接。",
@@ -86,8 +85,6 @@
         toolError: "这次编辑会让多边形自交。",
         atLeastThree: "多边形至少需要三个顶点。",
         maxVertices: "这个编辑器最多支持 64 个顶点。",
-        hintEigen: "拖动边界顶点，或自己画一个多边形，改出新的平面区域。",
-        hintHeat: "点击场内加热，Shift 点击降温；拖动边界顶点或自己画多边形。",
         eqEigen: "−Δu = λ₁u · ∂ₙu = 0",
         eqHeat: "∂ₜu = Δu · ∂ₙu = 0",
       }
@@ -107,62 +104,20 @@
         play: "Play",
         pause: "Pause",
         vertexLabel: "Vertices",
+        drawHint: "Polygon mode · click the stage to add vertices.",
         drawPrompt: "Click to place vertices in order; click the first vertex or press Enter to close.",
         drawInvalid: "That polygon crosses itself or has collapsed. Undo a point, or move a vertex.",
         insertHint: "Click inside or outside the region. The nearest boundary edge splits and joins the new vertex.",
         removeHint: "Click a vertex to remove it. At least three vertices must remain.",
-        customHint: "Drag vertices to reshape. Use Insert point to add one and Remove point to delete one.",
+        customHint: "Drag a vertex to reshape the polygon. Use Insert point to split an edge and Delete point to remove a vertex.",
         toolError: "That edit would make the polygon cross itself.",
         atLeastThree: "A polygon needs at least three vertices.",
         maxVertices: "This editor supports up to 64 vertices.",
-        hintEigen: "Drag the boundary vertices, or draw your own polygon, to reshape the planar region.",
-        hintHeat: "Click to add heat, Shift-click for cold; drag vertices or draw your own polygon.",
         eqEigen: "−Δu = λ₁u · ∂ₙu = 0",
         eqHeat: "∂ₜu = Δu · ∂ₙu = 0",
       };
 
-  function regularPolygon(count, radius, start) {
-    const points = [];
-    for (let i = 0; i < count; i += 1) {
-      const angle = start + (i * TAU) / count;
-      points.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
-    }
-    return points;
-  }
-
-  function starPolygon() {
-    const points = [];
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (i * TAU) / 8;
-      const radius = i % 2 === 0 ? 1.14 : 0.55;
-      points.push([radius * Math.cos(angle), radius * Math.sin(angle)]);
-    }
-    return points;
-  }
-
-  const SHAPES = {
-    triangle: [
-      [0.09, 1.2],
-      [-1.05, -0.78],
-      [1.02, -0.78],
-    ],
-    square: regularPolygon(4, 1.18, -Math.PI / 4),
-    pentagon: regularPolygon(5, 1.07, Math.PI / 2),
-    star: starPolygon(),
-    disk: regularPolygon(12, 1.02, Math.PI / 2),
-    blob: [
-      [1.02 * Math.cos((90 * Math.PI) / 180), 1.02 * Math.sin((90 * Math.PI) / 180)],
-      [0.83 * Math.cos((142 * Math.PI) / 180), 0.83 * Math.sin((142 * Math.PI) / 180)],
-      [1.12 * Math.cos((198 * Math.PI) / 180), 1.12 * Math.sin((198 * Math.PI) / 180)],
-      [0.9 * Math.cos((250 * Math.PI) / 180), 0.9 * Math.sin((250 * Math.PI) / 180)],
-      [1.08 * Math.cos((301 * Math.PI) / 180), 1.08 * Math.sin((301 * Math.PI) / 180)],
-      [0.85 * Math.cos((351 * Math.PI) / 180), 0.85 * Math.sin((351 * Math.PI) / 180)],
-      [1.1 * Math.cos((44 * Math.PI) / 180), 1.1 * Math.sin((44 * Math.PI) / 180)],
-    ],
-  };
-
   const state = {
-    shapeKey: "triangle",
     handles: [],
     customPolygon: null,
     drawing: null,
@@ -384,18 +339,6 @@
         if (segmentsIntersect(a, b, c, d)) return false;
       }
     }
-    return true;
-  }
-
-  function setShape(key, { resetHeat = false } = {}) {
-    const preset = SHAPES[key];
-    if (!preset) return false;
-    state.shapeKey = key;
-    state.handles = preset.map(([x, y]) => ({ x, y }));
-    state.subdiv = subdivisionFor(state.handles.length);
-    if (dom.shape) dom.shape.value = state.shapeKey;
-    if (resetHeat) invalidateHeat();
-    state.eigen = null;
     return true;
   }
 
@@ -1223,19 +1166,18 @@
 
   function updateEquationAndHint() {
     if (!dom.equation || !dom.hint) return;
+    dom.equation.hidden = Boolean(state.drawing);
     if (state.field === "eigen") {
       dom.equation.innerHTML = STR.eqEigen;
     } else {
       dom.equation.innerHTML = STR.eqHeat;
     }
     let hint;
-    if (state.drawing) hint = STR.drawPrompt;
+    if (state.drawing) hint = STR.drawHint;
     else if (state.editMessage) hint = state.editMessage;
     else if (state.vertexTool === "insert") hint = STR.insertHint;
     else if (state.vertexTool === "remove") hint = STR.removeHint;
-    else if (state.shapeKey === "custom") hint = STR.customHint;
-    else if (state.field === "eigen") hint = STR.hintEigen;
-    else hint = STR.hintHeat;
+    else hint = STR.customHint;
     setText(dom.hint, hint);
   }
 
@@ -1255,13 +1197,21 @@
     if (dom.showIso) dom.showIso.checked = state.showIso;
     if (dom.showNodal) dom.showNodal.checked = state.showNodal;
     if (dom.showCritical) dom.showCritical.checked = state.showCritical;
-    if (dom.shape) dom.shape.value = state.shapeKey;
-    if (dom.shape) dom.shape.disabled = drawing;
     for (const tab of dom.tabs) tab.disabled = drawing;
-    if (dom.shapeActions) dom.shapeActions.hidden = drawing;
-    if (dom.vertexTools) dom.vertexTools.hidden = drawing;
-    if (dom.drawTools) dom.drawTools.hidden = !drawing;
-    if (dom.drawShape) dom.drawShape.disabled = drawing;
+    if (dom.drawTools) {
+      dom.drawTools.hidden =
+        !drawing || (!state.drawing.points.length && !state.drawing.previous);
+    }
+    if (dom.toolMove) {
+      dom.toolMove.setAttribute(
+        "aria-pressed",
+        !drawing && !state.vertexTool && state.mesh ? "true" : "false"
+      );
+      dom.toolMove.disabled = drawing || !state.mesh;
+    }
+    if (dom.drawShape) {
+      dom.drawShape.setAttribute("aria-pressed", drawing ? "true" : "false");
+    }
     if (dom.insertPoint) {
       dom.insertPoint.setAttribute(
         "aria-pressed",
@@ -1278,6 +1228,13 @@
     }
     if (dom.undoPoint) dom.undoPoint.disabled = !state.drawing?.points.length;
     if (dom.finishShape) dom.finishShape.disabled = !state.drawing || state.drawing.points.length < 3;
+    if (dom.resetShape) {
+      dom.resetShape.disabled = drawing || !state.mesh || !state.customPolygon;
+    }
+    if (dom.cancelShape) {
+      dom.cancelShape.disabled =
+        !drawing || (!state.drawing.points.length && !state.drawing.previous);
+    }
     for (const button of dom.signButtons) button.disabled = drawing;
     if (dom.play) dom.play.disabled = drawing;
     if (dom.restart) dom.restart.disabled = drawing;
@@ -2164,52 +2121,33 @@
     state.analysis = null;
   }
 
-  function applyShapePreset(key) {
-    if (!setShape(key, { resetHeat: true })) return;
-    clearSolutionState();
-    state.vertexTool = null;
-    state.editMessage = "";
-    previewGeometry();
-    finalizeGeometry();
-    updateControls();
-  }
-
-  function applyCustomPolygon() {
-    if (!state.customPolygon || state.customPolygon.length < 3) {
-      startDrawing();
-      return;
-    }
+  function applyPolygon(points) {
+    if (!points || points.length < 3) return false;
+    const trial = points.map((point) => ({ x: point.x, y: point.y }));
+    if (!polygonIsValid(trial)) return false;
+    if (signedArea(trial) < 0) trial.reverse();
     clearTimeout(state.eigenTimer);
     state.eigenTimer = null;
-    state.shapeKey = "custom";
-    state.handles = clonePoints(state.customPolygon);
-    state.subdiv = subdivisionFor(state.handles.length);
-    if (dom.shape) dom.shape.value = "custom";
-    invalidateHeat();
-    clearSolutionState();
+    state.drawing = null;
     state.vertexTool = null;
     state.editMessage = "";
-    previewGeometry();
+    state.handles = trial;
+    state.subdiv = subdivisionFor(trial.length);
+    state.customPolygon = clonePoints(trial);
+    invalidateHeat();
+    clearSolutionState();
+    if (!previewGeometry()) return false;
     finalizeGeometry();
     updateControls();
-  }
-
-  function applyShapeChoice(key) {
-    if (key === "custom") applyCustomPolygon();
-    else applyShapePreset(key);
-  }
-
-  function chooseShape(key) {
-    if (state.drawing) restoreDrawingState();
-    applyShapeChoice(key);
+    updateCursor();
+    requestRender();
+    return true;
   }
 
   function resetCurrentShape() {
     if (state.drawing) return;
-    state.vertexTool = null;
-    state.editMessage = "";
-    if (state.shapeKey === "custom") applyCustomPolygon();
-    else applyShapePreset(state.shapeKey);
+    if (!state.customPolygon) return;
+    applyPolygon(state.customPolygon);
   }
 
   function updateDrawingReadout() {
@@ -2223,16 +2161,7 @@
     setText(dom.verdict, state.drawing.error || STR.drawPrompt);
   }
 
-  function startDrawing() {
-    if (state.drawing) return;
-    if (!state.handles.length) return;
-    const previous = {
-      shapeKey: state.shapeKey,
-      handles: clonePoints(state.handles),
-      subdiv: state.subdiv,
-      customPolygon: state.customPolygon ? clonePoints(state.customPolygon) : null,
-      heatPlaying: state.heat.playing,
-    };
+  function beginDrawing(previous, focus) {
     clearTimeout(state.eigenTimer);
     state.eigenTimer = null;
     setPlaying(false);
@@ -2244,19 +2173,28 @@
     };
     state.vertexTool = null;
     state.editMessage = "";
-    state.shapeKey = "custom";
     state.handles = [];
     state.mesh = null;
     clearSolutionState();
     state.interaction = null;
     state.hoverHandle = -1;
     state.previewing = false;
-    if (dom.shape) dom.shape.value = "custom";
     updateDrawingReadout();
     updateControls();
     updateCursor();
     requestRender();
-    dom.overlay.focus?.({ preventScroll: true });
+    if (focus) dom.overlay.focus?.({ preventScroll: true });
+  }
+
+  function startDrawing() {
+    if (state.drawing || !state.mesh || !state.handles.length) return;
+    const previous = {
+      handles: clonePoints(state.handles),
+      subdiv: state.subdiv,
+      customPolygon: state.customPolygon ? clonePoints(state.customPolygon) : null,
+      heatPlaying: state.heat.playing,
+    };
+    beginDrawing(previous, true);
   }
 
   function restoreDrawingState() {
@@ -2265,7 +2203,6 @@
     state.drawing = null;
     state.vertexTool = null;
     state.editMessage = "";
-    state.shapeKey = previous.shapeKey;
     state.handles = clonePoints(previous.handles);
     state.subdiv = previous.subdiv;
     state.customPolygon = previous.customPolygon ? clonePoints(previous.customPolygon) : null;
@@ -2274,20 +2211,29 @@
     state.interaction = null;
     state.hoverHandle = -1;
     state.previewing = false;
-    if (dom.shape) dom.shape.value = state.shapeKey;
-    if (!state.handles.length) setShape("triangle");
     return previous;
   }
 
   function cancelDrawing() {
+    if (!state.drawing) return;
+    if (!state.drawing.previous) {
+      state.drawing.points = [];
+      state.drawing.cursor = null;
+      state.drawing.error = "";
+      updateDrawingReadout();
+      updateControls();
+      requestRender();
+      return;
+    }
     const previous = restoreDrawingState();
     if (!previous) return;
     clearTimeout(state.eigenTimer);
     state.eigenTimer = null;
     if (!previewGeometry()) {
-      setShape("triangle", { resetHeat: true });
-      clearSolutionState();
-      previewGeometry();
+      state.handles = [];
+      state.customPolygon = null;
+      beginDrawing(null, false);
+      return;
     }
     finalizeGeometry();
     if (state.field === "heat" && previous.heatPlaying) setPlaying(true);
@@ -2321,10 +2267,8 @@
     state.drawing = null;
     state.vertexTool = null;
     state.editMessage = "";
-    state.shapeKey = "custom";
     state.handles = trial;
     state.subdiv = subdivisionFor(trial.length);
-    if (dom.shape) dom.shape.value = "custom";
     invalidateHeat();
     clearSolutionState();
     if (!previewGeometry()) {
@@ -2376,7 +2320,7 @@
 
   function setVertexTool(tool) {
     if (state.drawing) return;
-    state.vertexTool = state.vertexTool === tool ? null : tool;
+    state.vertexTool = tool === "insert" || tool === "remove" ? tool : null;
     state.editMessage = "";
     state.hoverHandle = -1;
     updateControls();
@@ -2723,9 +2667,7 @@
     dom.tabs.forEach((button) => {
       button.addEventListener("click", () => setFieldMode(button.dataset.field));
     });
-    dom.shape?.addEventListener("change", () => {
-      chooseShape(dom.shape.value);
-    });
+    dom.toolMove?.addEventListener("click", () => setVertexTool(null));
     dom.resetShape?.addEventListener("click", resetCurrentShape);
     dom.drawShape?.addEventListener("click", startDrawing);
     dom.insertPoint?.addEventListener("click", () => setVertexTool("insert"));
@@ -2794,17 +2736,12 @@
     fieldCtx = dom.field.getContext("2d");
     overlayCtx = dom.overlay.getContext("2d");
     if (!fieldCtx || !overlayCtx) return;
-    setShape("triangle");
     readColors();
-    state.mesh = buildMesh();
-    state.geometryVersion = state.mesh.version;
-    buildModel();
     resizeCanvases();
-    updateControls();
+    beginDrawing(null, false);
     updatePlayLabel();
     wireEvents();
     requestRender();
-    scheduleEigenSolve(30);
     window.requestAnimationFrame(heatLoop);
     if (DEBUG) {
       window.__lab = {
@@ -2819,7 +2756,7 @@
         get analysis() {
           return state.analysis;
         },
-        chooseShape,
+        applyPolygon,
         resetCurrentShape,
         startDrawing,
         finishDrawing,
