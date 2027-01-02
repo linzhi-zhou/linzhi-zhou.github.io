@@ -425,6 +425,10 @@
   white-space: nowrap;
 }
 
+.lab-legend > span[hidden] {
+  display: none;
+}
+
 .lab-swatch {
   position: relative;
   display: inline-block;
@@ -453,6 +457,18 @@
 }
 
 .lab-swatch--min {
+  background: var(--lab-cold);
+}
+
+.lab-swatch--max-edge,
+.lab-swatch--min-edge {
+  width: 19px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--lab-hot);
+}
+
+.lab-swatch--min-edge {
   background: var(--lab-cold);
 }
 

@@ -44,6 +44,10 @@
     restart: $("lab-restart"),
     legendIso: $("legend-iso"),
     legendCritical: $("legend-critical"),
+    legendMaxPoint: $("legend-max-point"),
+    legendMaxEdge: $("legend-max-edge"),
+    legendMinPoint: $("legend-min-point"),
+    legendMinEdge: $("legend-min-edge"),
   };
 
   if (!dom.stage || !dom.field || !dom.overlay) return;
@@ -53,6 +57,11 @@
   const MAX_VERTICES = 64;
   const MAX_ANGLE_PARTS = 32;
   const MESH_TARGET_VERTICES = 560;
+  // Accept a nearly rectangular quadrilateral; a P1 rectangular mode can ripple
+  // by a few percent along a theoretically flat side.
+  const RECTANGLE_ANGLE_COS = 0.06;
+  const RECTANGLE_EDGE_RANGE_RATIO = 0.08;
+  const RECTANGLE_EDGE_MEAN_FRACTION = 0.75;
   const EIGEN_SHIFT = 1;
   const HEAT_DT = 0.012;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -73,8 +82,10 @@
     ? {
         solving: "正在求解最慢的模式…",
         boundary: "边界",
+        edge: "整条边",
         interior: "内部",
         verdictBoundary: "两处极值都落在边界上。",
+        verdictEdges: "最热与最冷各是一整条边。",
         verdictOneInside: "至少有一处极值落在内部。",
         verdictBothInside: "两处极值都落在内部。",
         verdictHeat: "绝热边界下，温度差正在慢慢消散；最慢的模式会留到最后。",
@@ -162,8 +173,10 @@
     : {
         solving: "Solving the slow mode…",
         boundary: "boundary",
+        edge: "whole edge",
         interior: "interior",
         verdictBoundary: "Both extrema sit on the boundary.",
+        verdictEdges: "The hottest and coldest values each occupy an entire edge.",
         verdictOneInside: "One extremum lies inside on this mesh.",
         verdictBothInside: "Both extrema lie inside on this mesh.",
         verdictHeat: "Insulated diffusion: the imbalance is smoothing out; the slowest mode will last.",
@@ -1970,8 +1983,21 @@
     state.heat.settled = false;
   }
 
+  function updateExtremeLegend(analysis) {
+    const maxEdge = Boolean(analysis && analysis.maxEdge);
+    const minEdge = Boolean(analysis && analysis.minEdge);
+    const setHidden = (node, hidden) => {
+      if (node && node.hidden !== hidden) node.hidden = hidden;
+    };
+    setHidden(dom.legendMaxPoint, maxEdge);
+    setHidden(dom.legendMaxEdge, !maxEdge);
+    setHidden(dom.legendMinPoint, minEdge);
+    setHidden(dom.legendMinEdge, !minEdge);
+  }
+
   function markSolving() {
     state.analysis = null;
+    updateExtremeLegend(null);
     setText(dom.statLabel, state.field === "eigen" ? "λ₁" : STR.timeLabel);
     setText(dom.statValue, "…");
     setText(dom.maxStatus, "…");
@@ -2246,6 +2272,122 @@
     return corners;
   }
 
+  function rectanglePlateauEdges(mesh, values, maxValue, minValue, maxIndex, minIndex) {
+    const none = { maxEdge: null, minEdge: null };
+    const active = activeRegionObject();
+    if (
+      !active ||
+      active.type !== "polygon" ||
+      !mesh ||
+      !mesh.boundary ||
+      !mesh.handleVertices
+    ) {
+      return none;
+    }
+
+    const boundary = mesh.boundary;
+    const handlePositions = [];
+    for (const vertex of mesh.handleVertices) {
+      const position = boundary.indexOf(vertex);
+      if (position >= 0) handlePositions.push(position);
+    }
+    if (handlePositions.length < 4) return none;
+    handlePositions.sort((a, b) => a - b);
+
+    // A polygon may carry an extra handle in the middle of a straight side.
+    // Keep only genuine turns before checking the four corners.
+    const cornerPositions = [];
+    for (const position of handlePositions) {
+      const current = boundary[position];
+      const before = boundary[(position - 1 + boundary.length) % boundary.length];
+      const after = boundary[(position + 1) % boundary.length];
+      const ax = mesh.x[current] - mesh.x[before];
+      const ay = mesh.y[current] - mesh.y[before];
+      const bx = mesh.x[after] - mesh.x[current];
+      const by = mesh.y[after] - mesh.y[current];
+      const lengthA = Math.hypot(ax, ay);
+      const lengthB = Math.hypot(bx, by);
+      if (lengthA < 1e-9 || lengthB < 1e-9) continue;
+      if (Math.abs(ax * by - ay * bx) > 1e-6 * lengthA * lengthB) {
+        cornerPositions.push(position);
+      }
+    }
+    if (cornerPositions.length !== 4) return none;
+
+    let turnSign = 0;
+    for (let i = 0; i < 4; i += 1) {
+      const current = boundary[cornerPositions[i]];
+      const before = boundary[cornerPositions[(i + 3) % 4]];
+      const after = boundary[cornerPositions[(i + 1) % 4]];
+      const ax = mesh.x[before] - mesh.x[current];
+      const ay = mesh.y[before] - mesh.y[current];
+      const bx = mesh.x[after] - mesh.x[current];
+      const by = mesh.y[after] - mesh.y[current];
+      const lengthA = Math.hypot(ax, ay);
+      const lengthB = Math.hypot(bx, by);
+      if (lengthA < 1e-9 || lengthB < 1e-9) return none;
+      if (Math.abs(ax * bx + ay * by) > RECTANGLE_ANGLE_COS * lengthA * lengthB) {
+        return none;
+      }
+      const side = Math.sign(ax * by - ay * bx);
+      if (!side) return none;
+      if (!turnSign) turnSign = side;
+      else if (side !== turnSign) return none;
+    }
+
+    const sides = [];
+    for (let i = 0; i < 4; i += 1) {
+      const from = cornerPositions[i];
+      const to = cornerPositions[(i + 1) % 4];
+      const path = [];
+      let position = from;
+      for (let guard = 0; guard < boundary.length; guard += 1) {
+        path.push(boundary[position]);
+        if (position === to) break;
+        position = (position + 1) % boundary.length;
+      }
+      if (path[path.length - 1] !== boundary[to]) return none;
+      let sideMin = Infinity;
+      let sideMax = -Infinity;
+      let sideSum = 0;
+      for (const index of path) {
+        const value = values[index];
+        if (value < sideMin) sideMin = value;
+        if (value > sideMax) sideMax = value;
+        sideSum += value;
+      }
+      sides.push({
+        path,
+        range: sideMax - sideMin,
+        mean: sideSum / path.length,
+      });
+    }
+
+    const span = maxValue - minValue;
+    if (!(span > 1e-12)) return none;
+    const rangeLimit = RECTANGLE_EDGE_RANGE_RATIO * span;
+    const pairAFlat = sides[0].range <= rangeLimit && sides[2].range <= rangeLimit;
+    const pairBFlat = sides[1].range <= rangeLimit && sides[3].range <= rangeLimit;
+    if (pairAFlat === pairBFlat) return none;
+    const plateau = pairAFlat ? [sides[0], sides[2]] : [sides[1], sides[3]];
+    plateau.sort((a, b) => b.mean - a.mean);
+
+    // In a pure rectangular mode the two flat sides carry the global maximum
+    // and minimum. This also keeps a flat non-extreme edge from being labelled
+    // as one when the square's degenerate mode mixes both directions.
+    const amplitude = Math.max(Math.abs(maxValue), Math.abs(minValue));
+    if (plateau[0].mean < RECTANGLE_EDGE_MEAN_FRACTION * amplitude) return none;
+    if (plateau[1].mean > -RECTANGLE_EDGE_MEAN_FRACTION * amplitude) return none;
+    if (
+      !plateau[0].path.includes(maxIndex) ||
+      !plateau[1].path.includes(minIndex)
+    ) {
+      return none;
+    }
+
+    return { maxEdge: plateau[0].path, minEdge: plateau[1].path };
+  }
+
   function analyzeField(values) {
     const mesh = state.mesh;
     let maxIndex = 0;
@@ -2262,6 +2404,18 @@
         minIndex = i;
       }
     }
+
+    // The rectangle's plateau symmetry belongs to the slow eigenmode, not to
+    // an arbitrary transient heat field.
+    const extremeEdges =
+      state.field === "eigen"
+        ? rectanglePlateauEdges(mesh, values, maxValue, minValue, maxIndex, minIndex)
+        : { maxEdge: null, minEdge: null };
+    const maxEdge = extremeEdges.maxEdge;
+    const minEdge = extremeEdges.minEdge;
+    const extremeEdgeVertices = new Set();
+    if (maxEdge) for (const index of maxEdge) extremeEdgeVertices.add(index);
+    if (minEdge) for (const index of minEdge) extremeEdgeVertices.add(index);
 
     const maxima = [];
     const minima = [];
@@ -2316,7 +2470,7 @@
       const corners = boundaryCornerVertices(mesh);
       for (let position = 0; position < boundary.length; position += 1) {
         const index = boundary[position];
-        if (corners.has(index)) continue;
+        if (corners.has(index) || extremeEdgeVertices.has(index)) continue;
         const previous = boundary[(position - 1 + boundary.length) % boundary.length];
         const next = boundary[(position + 1) % boundary.length];
         const before = values[previous] - values[index];
@@ -2363,6 +2517,8 @@
       minIndex,
       maxValue,
       minValue,
+      maxEdge,
+      minEdge,
       maxOnBoundary: Boolean(mesh.isBoundary[maxIndex]),
       minOnBoundary: Boolean(mesh.isBoundary[minIndex]),
       localMaxima,
@@ -2375,6 +2531,7 @@
     if (!state.mesh) {
       state.fieldData = null;
       state.analysis = null;
+      updateExtremeLegend(null);
       updateRegionReadout();
       requestRender();
       return;
@@ -2434,14 +2591,22 @@
       setText(dom.statLabel, STR.timeLabel);
       setText(dom.statValue, state.heat.t.toFixed(2));
     }
-    setText(dom.maxStatus, analysis.maxOnBoundary ? STR.boundary : STR.interior);
-    setText(dom.minStatus, analysis.minOnBoundary ? STR.boundary : STR.interior);
+    setText(
+      dom.maxStatus,
+      analysis.maxEdge ? STR.edge : analysis.maxOnBoundary ? STR.boundary : STR.interior
+    );
+    setText(
+      dom.minStatus,
+      analysis.minEdge ? STR.edge : analysis.minOnBoundary ? STR.boundary : STR.interior
+    );
     dom.maxStatus.dataset.kind = analysis.maxOnBoundary ? "boundary" : "interior";
     dom.minStatus.dataset.kind = analysis.minOnBoundary ? "boundary" : "interior";
 
     let verdict;
     if (state.field === "heat") {
       verdict = STR.verdictHeat;
+    } else if (analysis.maxEdge && analysis.minEdge) {
+      verdict = STR.verdictEdges;
     } else if (analysis.maxOnBoundary && analysis.minOnBoundary) {
       verdict = STR.verdictBoundary;
     } else if (!analysis.maxOnBoundary && !analysis.minOnBoundary) {
@@ -2453,6 +2618,7 @@
       verdict += " " + saddleNote(analysis.saddles.length);
     }
     setText(dom.verdict, verdict);
+    updateExtremeLegend(analysis);
   }
 
   function computeView() {
@@ -2888,6 +3054,36 @@
     drawExtremeLabel(ctx, px, py, label, color, boxes);
   }
 
+  function drawExtremeEdge(ctx, edge, color) {
+    if (!edge || edge.length < 2) return;
+    ctx.save();
+    ctx.beginPath();
+    edge.forEach((index, position) => {
+      const px = overlayScreenX[index];
+      const py = overlayScreenY[index];
+      if (position === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = rgba(color, 0.18);
+    ctx.lineWidth = 12;
+    ctx.stroke();
+    ctx.strokeStyle = rgba(color, 0.62);
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawExtremeEdgeLabel(ctx, edge, label, color, boxes) {
+    if (!edge || edge.length < 2) return;
+    const first = edge[0];
+    const last = edge[edge.length - 1];
+    const px = (overlayScreenX[first] + overlayScreenX[last]) / 2;
+    const py = (overlayScreenY[first] + overlayScreenY[last]) / 2;
+    drawExtremeLabel(ctx, px, py, label, color, boxes);
+  }
+
   function drawLocalCritical(ctx) {
     const analysis = state.analysis;
     if (!analysis) return;
@@ -2962,6 +3158,11 @@
       overlayCtx.stroke(nodalPath);
     }
 
+    if (state.analysis) {
+      drawExtremeEdge(overlayCtx, state.analysis.maxEdge, colors.hot);
+      drawExtremeEdge(overlayCtx, state.analysis.minEdge, colors.cold);
+    }
+
     drawGeometry(overlayCtx);
 
     if (state.showCritical) drawLocalCritical(overlayCtx);
@@ -2971,11 +3172,15 @@
       const max = state.analysis.maxIndex;
       const min = state.analysis.minIndex;
       const extremes = [
-        [max, STR.maxLabel, colors.hot],
-        [min, STR.minLabel, colors.cold],
+        [max, STR.maxLabel, colors.hot, state.analysis.maxEdge],
+        [min, STR.minLabel, colors.cold, state.analysis.minEdge],
       ];
-      for (const [index, label, color] of extremes) {
-        drawGlobalExtreme(overlayCtx, index, label, color, boxes);
+      for (const [index, label, color, edge] of extremes) {
+        if (edge && edge.length >= 2) {
+          drawExtremeEdgeLabel(overlayCtx, edge, label, color, boxes);
+        } else {
+          drawGlobalExtreme(overlayCtx, index, label, color, boxes);
+        }
       }
     }
     drawDraft(overlayCtx);
@@ -3070,6 +3275,7 @@
     if (state.fieldData && state.fieldData.length !== state.mesh.n) {
       state.fieldData = null;
       state.analysis = null;
+      updateExtremeLegend(null);
     }
     if (state.eigen && state.eigen.u.length !== state.mesh.n) state.eigen = null;
     if (state.heat.u && state.heat.u.length !== state.mesh.n) invalidateHeat();
@@ -3103,6 +3309,7 @@
     state.eigen = null;
     state.fieldData = null;
     state.analysis = null;
+    updateExtremeLegend(null);
   }
   function isSelectedObject(id) {
     return state.selection !== null && state.selection === id;

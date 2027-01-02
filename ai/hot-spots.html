@@ -18,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../hot-spots.css?v=20270102i">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270102j">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102k" defer></script>
+    <script src="../hot-spots.js?v=20270102l" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -122,8 +122,10 @@
             <div class="lab-legend" aria-label="Legend">
               <span id="legend-iso"><i class="lab-swatch lab-swatch--iso" aria-hidden="true"></i>isotherm</span>
               <span><i class="lab-swatch lab-swatch--nodal" aria-hidden="true"></i>nodal line</span>
-              <span><i class="lab-swatch lab-swatch--max" aria-hidden="true"></i>max</span>
-              <span><i class="lab-swatch lab-swatch--min" aria-hidden="true"></i>min</span>
+              <span id="legend-max-point"><i class="lab-swatch lab-swatch--max" aria-hidden="true"></i>max</span>
+              <span id="legend-max-edge" hidden><i class="lab-swatch lab-swatch--max-edge" aria-hidden="true"></i>max</span>
+              <span id="legend-min-point"><i class="lab-swatch lab-swatch--min" aria-hidden="true"></i>min</span>
+              <span id="legend-min-edge" hidden><i class="lab-swatch lab-swatch--min-edge" aria-hidden="true"></i>min</span>
               <span id="legend-critical"><i class="lab-swatch lab-swatch--saddle" aria-hidden="true"></i>saddle</span>
             </div>
           </div>
@@ -372,8 +374,9 @@
             <h3>Reading the layers</h3>
             <p>
               Thin curves are isotherms. The thick dark curve is the nodal line <i>u = 0</i>. A labelled
-              ring marks the global maximum or minimum; small dots and diamonds mark the other local
-              extrema and saddle points, including those on the boundary.
+              ring marks a global maximum or minimum at a point; on a rectangle an extremum can fill an
+              entire edge, which is highlighted in the same colour and labelled instead. Small dots and
+              diamonds mark the other local extrema and saddle points, including those on the boundary.
             </p>
           </article>
           <article>
@@ -386,7 +389,8 @@
           </article>
         </div>
         <p class="lab-footnote">
-          The approximation can move an extremum by a mesh cell. Treat the boundary/interior readout
+          The approximation can move an extremum by a mesh cell, and it can leave a slight ripple along
+          a rectangle edge where the exact value should be constant. Treat the boundary/interior readout
           as a clue from this discretisation, not as a theorem.
         </p>
       </section>

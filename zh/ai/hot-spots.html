@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../../hot-spots.css?v=20270102i">
+    <link rel="stylesheet" href="../../hot-spots.css?v=20270102j">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102k" defer></script>
+    <script src="../../hot-spots.js?v=20270102l" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -120,8 +120,10 @@
             <div class="lab-legend" aria-label="图例">
               <span id="legend-iso"><i class="lab-swatch lab-swatch--iso" aria-hidden="true"></i>等温线</span>
               <span><i class="lab-swatch lab-swatch--nodal" aria-hidden="true"></i>节线</span>
-              <span><i class="lab-swatch lab-swatch--max" aria-hidden="true"></i>最大</span>
-              <span><i class="lab-swatch lab-swatch--min" aria-hidden="true"></i>最小</span>
+              <span id="legend-max-point"><i class="lab-swatch lab-swatch--max" aria-hidden="true"></i>最大</span>
+              <span id="legend-max-edge" hidden><i class="lab-swatch lab-swatch--max-edge" aria-hidden="true"></i>最大</span>
+              <span id="legend-min-point"><i class="lab-swatch lab-swatch--min" aria-hidden="true"></i>最小</span>
+              <span id="legend-min-edge" hidden><i class="lab-swatch lab-swatch--min-edge" aria-hidden="true"></i>最小</span>
               <span id="legend-critical"><i class="lab-swatch lab-swatch--saddle" aria-hidden="true"></i>鞍点</span>
             </div>
           </div>
@@ -361,14 +363,14 @@
           </article>
           <article>
             <h3>图层的含义</h3>
-            <p>细线是等温线，粗深色线是节线 <i>u = 0</i>。带标签的圆环标出全局最大与最小点；较小的实心点和菱形标出其他局部极值点与鞍点，包括边界上的。</p>
+            <p>细线是等温线，粗深色线是节线 <i>u = 0</i>。带标签的圆环标出位于一点的全局最大与最小点；在矩形上，极值可以铺满一整条边，此时该边会用同色高亮线和标签标出。较小的实心点和菱形标出其他局部极值点与鞍点，包括边界上的。</p>
           </article>
           <article>
             <h3>有限元草图</h3>
             <p>简单的闭合区域（多边形、圆或扇形）用 <i>P</i><sub>1</sub> 三角有限元离散，曲线边界由短线段近似。这只是对 Rauch 热点问题的一次数值探索，不是证明。</p>
           </article>
         </div>
-        <p class="lab-footnote">离散误差可以让极值移动一个网格单元。边界/内部的判断只是这个离散模型给出的线索，不是定理。</p>
+        <p class="lab-footnote">离散误差可以让极值移动一个网格单元，也会让矩形边上本应相同的值出现轻微起伏。边界/内部的判断只是这个离散模型给出的线索，不是定理。</p>
       </section>
 
       <footer class="footer">
