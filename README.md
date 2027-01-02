@@ -5,21 +5,23 @@ A small bilingual static academic homepage built with plain HTML, CSS, and JavaS
 ## Repository layout
 
 - `index.html` / `zh/index.html` — entry redirects to the About page
-- `about.html`, `ai.html`, `notes.html`, `talk.html`, `research.html`, `links.html` — main English pages
-- `note-*.html` — individual course, seminar, and summer-school pages
-- `talk-*.html` — individual talk pages
-- `zh/` — Chinese mirror of the main pages and notes
+- `about/`, `notes/`, `talk/`, `research/`, `links/`, `ai/` — the six sections of the site, each with an `index.html`
+- `notes/note-*.html` — individual course, seminar, and summer-school pages
+- `talk/talk-*.html` — individual talk pages
+- `ai/hot-spots.html` — the Hot Spots Lab
+- `zh/` — Chinese mirror, with the same six section folders
 - `files/` — PDFs used by notes and talks
 - `assets/logos/` — school emblems used on the About page
 - `styles.css`, `script.js` — shared styling and theme switching
+- `hot-spots.css`, `hot-spots.js` — assets for the Hot Spots Lab
 - `profile.jpg` — profile image and favicon
 - `.nojekyll` — publishes the repository directly with GitHub Pages
 
-`notes.html` and `zh/notes.html` control which note pages are linked from the site. Each English note has a matching page under `zh/`, and the language toggle links the pair.
+`notes/index.html` and `zh/notes/index.html` control which note pages are linked from the site. Each English note has a matching page under `zh/notes/`, and the language toggle links the pair.
 
 ## Preview locally
 
-Open `index.html` in a browser, or run a local web server from this folder:
+Run a local web server from this folder:
 
 ```powershell
 python -m http.server 8000
