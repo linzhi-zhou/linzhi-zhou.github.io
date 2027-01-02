@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="../../styles.css?v=20261225b">
     <link rel="stylesheet" href="../../hot-spots.css?v=20270102n">
     <script src="../../script.js" defer></script>
-    <script src="../../hot-spots.js?v=20270102q" defer></script>
+    <script src="../../hot-spots.js?v=20270102r" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
@@ -178,17 +178,17 @@
           <section class="lab-group" data-mode-only="drawing">
             <p class="lab-kicker">绘制工具</p>
             <div class="lab-snap-row">
-              <label class="lab-check lab-snap-check" title="开启时，新边会吸附到水平、垂直或上一条边的平行/垂直方向；多边形前两条边成直角时，第四角会吸附成矩形。关闭后，新点完全自由，便于微调。">
+              <label class="lab-check lab-snap-check" title="开启时，绘制新边会吸附水平、竖直或上一条边的平行/垂直方向，多边形前两条边成直角时，第四角可吸附成矩形。拖动顶点时也会吸附到已有点、边/曲线和方向；四边形顶点吸到边上或另一顶点时可退化为三角形继续求解。关闭后，新点和拖动都完全自由，便于微调。">
                 <input id="lab-snap" type="checkbox" checked aria-describedby="lab-snap-note">
-                <span>手绘吸附</span>
+                <span>绘制与拖点吸附</span>
               </label>
-              <p class="lab-note lab-snap-note" id="lab-snap-note">水平、竖直、平行/垂直；第四角可成矩形。关闭后可自由微调。</p>
+              <p class="lab-note lab-snap-note" id="lab-snap-note">绘制和拖点均可吸附；四边形顶点吸到边上会按三角形继续求解。关闭后可自由微调。</p>
             </div>
             <div class="lab-tool-scroll" role="region" aria-label="绘制工具" tabindex="0">
               <div class="lab-tool-group">
                 <p class="lab-tool-heading">基本工具</p>
                 <div class="lab-tool-grid" role="group" aria-label="基本工具">
-                  <button class="lab-tool" id="lab-tool-move" type="button" data-tool="move" aria-pressed="false" title="拖动点或整个图形，拖空白平移画板；在热流模式下点击场内可添加热源">
+                  <button class="lab-tool" id="lab-tool-move" type="button" data-tool="move" aria-pressed="false" title="拖动点或整个图形，拖空白平移画板；拖动点时按吸附设置吸附；在热流模式下点击场内可添加热源">
                     <svg class="lab-tool-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                       <path d="M8 4.5 22.5 14l-6.2 1.1 3.5 7.1-3 1.5-3.4-7.2L8 21.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                     </svg>

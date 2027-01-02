@@ -87,9 +87,11 @@
     "sector",
   ]);
   const DIRECTION_SNAP_TOOLS = new Set(["segment", "line", "polygon", "regular-polygon"]);
-  // Accept a nearly rectangular quadrilateral; a P1 rectangular mode can ripple
-  // by a few percent along a theoretically flat side.
+  // The fourth-corner completion accepts a hand-drawn near-right angle. The
+  // geometry check used for mode alignment and edge labels is much stricter;
+  // a visibly skewed quadrilateral must not be reported as a rectangle.
   const RECTANGLE_ANGLE_COS = 0.06;
+  const RECTANGLE_GEOMETRY_SINE = Math.sin((1.5 * Math.PI) / 180);
   const RECTANGLE_EDGE_RANGE_RATIO = 0.08;
   const RECTANGLE_EDGE_MEAN_FRACTION = 0.75;
   const EIGEN_SHIFT = 1;
@@ -148,7 +150,7 @@
           aria: (expr, min, max) => `函数 y = ${expr} 在 x 从 ${min} 到 ${max} 的图像`,
         },
         tool: {
-          move: "拖点或整个图形，拖空白平移画板。热流模式下，点击场内添加热源。",
+          move: "拖点或整个图形，拖空白平移画板；拖动点时按吸附设置吸附到已有点、边或方向。热流模式下，点击场内添加热源。",
           point: "点击空白处加点；点击对象可让点留在该对象上。",
           segment: "依次点击两个点，把它们连成线段。",
           line: "点击两个点，作出过这两点的直线。",
@@ -256,7 +258,7 @@
           aria: (expr, min, max) => `Graph of y = ${expr} from x = ${min} to x = ${max}`,
         },
         tool: {
-          move: "Drag a point or a whole shape, or drag empty space to pan. In heat mode, click the field to add a source.",
+          move: "Drag a point or a whole shape, or drag empty space to pan; dragged points snap to existing points, edges, or directions when snapping is on. In heat mode, click the field to add a source.",
           point: "Click to add a point; click an object to keep it on that object.",
           segment: "Click two points to connect them with a segment.",
           line: "Click two points to draw the line through both.",
@@ -985,6 +987,37 @@
     return polygonIsSimple(handles);
   }
 
+  function simplifiedDegenerateQuad(handles) {
+    if (handles.length !== 4 || polygonIsValid(handles)) return null;
+    for (let i = 0; i < 4; i += 1) {
+      const current = handles[i];
+      const previous = handles[(i + 3) % 4];
+      const next = handles[(i + 1) % 4];
+      const adjacentDuplicate =
+        Math.hypot(current.x - previous.x, current.y - previous.y) < 1e-9 ||
+        Math.hypot(current.x - next.x, current.y - next.y) < 1e-9;
+      const incoming = { x: current.x - previous.x, y: current.y - previous.y };
+      const outgoing = { x: next.x - current.x, y: next.y - current.y };
+      const collinearReverse =
+        Math.abs(incoming.x * outgoing.y - incoming.y * outgoing.x) < 1e-9 &&
+        incoming.x * outgoing.x + incoming.y * outgoing.y < 0;
+      let onNonAdjacentEdge = false;
+      for (let edge = 0; edge < 4; edge += 1) {
+        if (edge === i || edge === (i + 3) % 4) continue;
+        const a = handles[edge];
+        const b = handles[(edge + 1) % 4];
+        if (pointOnSegment(a, b, current)) {
+          onNonAdjacentEdge = true;
+          break;
+        }
+      }
+      if (!adjacentDuplicate && !collinearReverse && !onNonAdjacentEdge) continue;
+      const remaining = handles.filter((_, index) => index !== i);
+      if (polygonIsValid(remaining)) return remaining;
+    }
+    return null;
+  }
+
   const GEOM_EPS = 1e-9;
 
   function finitePoint(point) {
@@ -1551,8 +1584,10 @@
     if (object.type === "polygon") {
       const points = polygonPointObjects(object);
       if (!points) return null;
-      const boundary = points.map((point) => ({ x: point.x, y: point.y }));
-      return polygonIsValid(boundary) ? boundary : null;
+      let boundary = points.map((point) => ({ x: point.x, y: point.y }));
+      if (polygonIsValid(boundary)) return boundary;
+      const simplified = simplifiedDegenerateQuad(boundary);
+      return simplified || null;
     }
     if (object.type === "circle") {
       if (object.r < 1e-6) return null;
@@ -2363,33 +2398,68 @@
       generic[i] = Math.sin(2.1 * x + 0.4) + 0.65 * Math.cos(1.6 * y - 0.7) + 0.3 * x * y;
     }
 
-    const candidates = [
+    const seeds = [
       ["x", xSeed],
       ["y", ySeed],
       ["generic", generic],
-    ].map(([seed, values]) => ({
+    ];
+    const rectangle = rectangleSideGeometry(mesh);
+    if (rectangle) {
+      const [first, second] = rectangle.sides;
+      let axis;
+      if (Math.abs(first.length - second.length) > 1e-6 * Math.max(first.length, second.length)) {
+        axis = first.length > second.length ? first : second;
+      } else {
+        const ax = Math.abs(first.dx / first.length);
+        const bx = Math.abs(second.dx / second.length);
+        axis = ax >= bx ? first : second;
+      }
+      const seed = new Float64Array(mesh.n);
+      const dx = axis.dx / axis.length;
+      const dy = axis.dy / axis.length;
+      for (let i = 0; i < mesh.n; i += 1) {
+        seed[i] = (mesh.x[i] - centerX) * dx + (mesh.y[i] - centerY) * dy;
+      }
+      seeds.push(["rect", seed]);
+    }
+
+    const candidates = seeds.map(([seed, values]) => ({
       ...eigenvectorsForSeed(mesh, model, values),
       seed,
     }));
     candidates.sort((a, b) => a.eigenvalue - b.eigenvalue);
-    const viable = candidates.filter(
-      (candidate) => candidate.residual < 5e-3 && candidate.eigenvalue > 0
-    );
-    const pool = viable.length ? viable : candidates;
-    const lowest = pool[0].eigenvalue;
-    const tolerance = Math.max(Math.abs(lowest) * 1e-6, 1e-9);
-    // Symmetric regions can have a degenerate first eigenspace. Its different
-    // orientations are equally valid, and roundoff alone decides which seed
-    // "wins". Prefer the x-seeded member of a numerical tie so translating a
-    // region cannot rotate the displayed mode.
-    const tied = pool.filter(
-      (candidate) => candidate.eigenvalue <= lowest + tolerance
-    );
-    const best =
-      tied.find((candidate) => candidate.seed === "x") ||
-      tied.find((candidate) => candidate.seed === "y") ||
-      tied.find((candidate) => candidate.seed === "generic") ||
-      pool[0];
+    // A rectangle's first mode is aligned with its longer side. Seed the
+    // power iteration directly in that direction; otherwise roundoff in the
+    // nearly degenerate square case chooses a global x/y combination, whose
+    // extrema fall at the corners instead of along the edges.
+    const rectangleCandidate = candidates.find((candidate) => candidate.seed === "rect");
+    let best = null;
+    if (
+      rectangleCandidate &&
+      rectangleCandidate.residual < 5e-3 &&
+      rectangleCandidate.eigenvalue > 0
+    ) {
+      best = rectangleCandidate;
+    } else {
+      const viable = candidates.filter(
+        (candidate) => candidate.residual < 5e-3 && candidate.eigenvalue > 0
+      );
+      const pool = viable.length ? viable : candidates;
+      const lowest = pool[0].eigenvalue;
+      const tolerance = Math.max(Math.abs(lowest) * 1e-6, 1e-9);
+      // Symmetric regions can have a degenerate first eigenspace. Its
+      // different orientations are equally valid, and roundoff alone decides
+      // which seed "wins". Prefer the x-seeded member of a numerical tie so
+      // translating a region cannot rotate the displayed mode.
+      const tied = pool.filter(
+        (candidate) => candidate.eigenvalue <= lowest + tolerance
+      );
+      best =
+        tied.find((candidate) => candidate.seed === "x") ||
+        tied.find((candidate) => candidate.seed === "y") ||
+        tied.find((candidate) => candidate.seed === "generic") ||
+        pool[0];
+    }
     return {
       u: best.u,
       lambda: best.eigenvalue,
@@ -2756,8 +2826,7 @@
     return corners;
   }
 
-  function rectanglePlateauEdges(mesh, values, maxValue, minValue, maxIndex, minIndex) {
-    const none = { maxEdge: null, minEdge: null };
+  function rectangleSideGeometry(mesh) {
     const active = activeRegionObject();
     if (
       !active ||
@@ -2766,7 +2835,7 @@
       !mesh.boundary ||
       !mesh.handleVertices
     ) {
-      return none;
+      return null;
     }
 
     const boundary = mesh.boundary;
@@ -2775,7 +2844,7 @@
       const position = boundary.indexOf(vertex);
       if (position >= 0) handlePositions.push(position);
     }
-    if (handlePositions.length < 4) return none;
+    if (handlePositions.length < 4) return null;
     handlePositions.sort((a, b) => a - b);
 
     // A polygon may carry an extra handle in the middle of a straight side.
@@ -2796,54 +2865,86 @@
         cornerPositions.push(position);
       }
     }
-    if (cornerPositions.length !== 4) return none;
-
-    let turnSign = 0;
-    for (let i = 0; i < 4; i += 1) {
-      const current = boundary[cornerPositions[i]];
-      const before = boundary[cornerPositions[(i + 3) % 4]];
-      const after = boundary[cornerPositions[(i + 1) % 4]];
-      const ax = mesh.x[before] - mesh.x[current];
-      const ay = mesh.y[before] - mesh.y[current];
-      const bx = mesh.x[after] - mesh.x[current];
-      const by = mesh.y[after] - mesh.y[current];
-      const lengthA = Math.hypot(ax, ay);
-      const lengthB = Math.hypot(bx, by);
-      if (lengthA < 1e-9 || lengthB < 1e-9) return none;
-      if (Math.abs(ax * bx + ay * by) > RECTANGLE_ANGLE_COS * lengthA * lengthB) {
-        return none;
-      }
-      const side = Math.sign(ax * by - ay * bx);
-      if (!side) return none;
-      if (!turnSign) turnSign = side;
-      else if (side !== turnSign) return none;
-    }
+    if (cornerPositions.length !== 4) return null;
 
     const sides = [];
     for (let i = 0; i < 4; i += 1) {
       const from = cornerPositions[i];
       const to = cornerPositions[(i + 1) % 4];
+      const ax = mesh.x[boundary[from]];
+      const ay = mesh.y[boundary[from]];
+      const bx = mesh.x[boundary[to]];
+      const by = mesh.y[boundary[to]];
+      const dx = bx - ax;
+      const dy = by - ay;
+      const length = Math.hypot(dx, dy);
+      if (length < 1e-9) return null;
+      sides.push({ from, to, dx, dy, length });
+    }
+
+    let turnSign = 0;
+    for (let i = 0; i < 4; i += 1) {
+      const incoming = sides[(i + 3) % 4];
+      const outgoing = sides[i];
+      const dot = incoming.dx * outgoing.dx + incoming.dy * outgoing.dy;
+      if (
+        Math.abs(dot) >
+        RECTANGLE_GEOMETRY_SINE * incoming.length * outgoing.length
+      ) {
+        return null;
+      }
+      const turn = Math.sign(incoming.dx * outgoing.dy - incoming.dy * outgoing.dx);
+      if (!turn) return null;
+      if (!turnSign) turnSign = turn;
+      else if (turn !== turnSign) return null;
+    }
+
+    for (let i = 0; i < 2; i += 1) {
+      const a = sides[i];
+      const b = sides[(i + 2) % 4];
+      const cross = a.dx * b.dy - a.dy * b.dx;
+      const dot = a.dx * b.dx + a.dy * b.dy;
+      if (Math.abs(cross) > RECTANGLE_GEOMETRY_SINE * a.length * b.length) {
+        return null;
+      }
+      if (dot >= 0) return null;
+    }
+
+    for (const side of sides) {
       const path = [];
-      let position = from;
+      let position = side.from;
       for (let guard = 0; guard < boundary.length; guard += 1) {
         path.push(boundary[position]);
-        if (position === to) break;
+        if (position === side.to) break;
         position = (position + 1) % boundary.length;
       }
-      if (path[path.length - 1] !== boundary[to]) return none;
+      if (path[path.length - 1] !== boundary[side.to]) return null;
+      side.path = path;
+    }
+
+    return { cornerPositions, sides };
+  }
+
+  function rectanglePlateauEdges(mesh, values, maxValue, minValue, maxIndex, minIndex) {
+    const none = { maxEdge: null, minEdge: null };
+    const geometry = rectangleSideGeometry(mesh);
+    if (!geometry) return none;
+
+    const sides = [];
+    for (const side of geometry.sides) {
       let sideMin = Infinity;
       let sideMax = -Infinity;
       let sideSum = 0;
-      for (const index of path) {
+      for (const index of side.path) {
         const value = values[index];
         if (value < sideMin) sideMin = value;
         if (value > sideMax) sideMax = value;
         sideSum += value;
       }
       sides.push({
-        path,
+        path: side.path,
         range: sideMax - sideMin,
-        mean: sideSum / path.length,
+        mean: sideSum / side.path.length,
       });
     }
 
@@ -6271,6 +6372,219 @@
     dom.overlay.style.cursor = "crosshair";
   }
 
+  function polygonVertexContext(pointId) {
+    const containing = [];
+    for (const object of state.objects) {
+      if (object.type !== "polygon" || !Array.isArray(object.points)) continue;
+      const index = object.points.indexOf(pointId);
+      if (index >= 0) containing.push({ polygon: object, index });
+    }
+    if (!containing.length) return null;
+    const active = activeRegionObject();
+    if (active && active.type === "polygon") {
+      const selected = containing.find((entry) => entry.polygon.id === active.id);
+      if (selected) return selected;
+    }
+    return containing[0];
+  }
+
+  function findMovePointTarget(sx, sy, padding, pointId, closure, context) {
+    let best = null;
+    let bestDistance = padding;
+    for (const object of state.objects) {
+      if (object.type !== "point" || !object.valid || object.id === pointId) continue;
+      if (closure.has(object.id)) continue;
+      if (
+        context &&
+        context.polygon.points.length !== 4 &&
+        context.polygon.points.includes(object.id)
+      ) {
+        continue;
+      }
+      const screen = project(object.x, object.y);
+      const distance = Math.hypot(screen.x - sx, screen.y - sy);
+      if (distance <= bestDistance) {
+        best = { object, distance };
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  function findMoveCurveTarget(sx, sy, padding, closure, context) {
+    let best = null;
+    let bestDistance = padding;
+    const world = screenToWorld(sx, sy);
+    const consider = (ref, distance, kind) => {
+      if (distance <= bestDistance) {
+        best = { ref, distance, kind };
+        bestDistance = distance;
+      }
+    };
+    for (const object of state.objects) {
+      if (!object.valid) continue;
+      if (object.type === "line") {
+        if (closure.has(object.id)) continue;
+        consider(object.id, screenLineDistance(sx, sy, object), "line");
+        continue;
+      }
+      if (object.type === "circle" || object.type === "arc" || object.type === "sector") {
+        if (closure.has(object.id)) continue;
+        if (object.type !== "circle") {
+          const angle = Math.atan2(world.y - object.cy, world.x - object.cx);
+          const offset = normalizeAngle(angle - object.a0);
+          if (offset > object.sweep) continue;
+        }
+        const center = project(object.cx, object.cy);
+        const radius = object.r * view.scale;
+        consider(
+          object.id,
+          Math.abs(Math.hypot(sx - center.x, sy - center.y) - radius),
+          object.type
+        );
+        continue;
+      }
+      if (object.type !== "polygon") continue;
+      const points = polygonPointObjects(object);
+      if (!points) continue;
+      const own = context && context.polygon.id === object.id;
+      if (!own && closure.has(object.id)) continue;
+      if (own && object.points.length !== 4) continue;
+      for (let index = 0; index < points.length; index += 1) {
+        if (
+          own &&
+          (index === context.index || (index + 1) % points.length === context.index)
+        ) {
+          continue;
+        }
+        const a = points[index];
+        const b = points[(index + 1) % points.length];
+        consider(
+          { edge: object.id, index },
+          screenSegmentDistance(sx, sy, a, b),
+          "edge"
+        );
+      }
+    }
+    return best;
+  }
+
+  function moveRectangleTarget(polygon, index) {
+    if (!polygon || polygon.points.length !== 4) return null;
+    const points = polygonPointObjects(polygon);
+    if (!points) return null;
+    const corner = points[(index + 2) % 4];
+    const a = points[(index + 1) % 4];
+    const b = points[(index + 3) % 4];
+    const first = { x: a.x - corner.x, y: a.y - corner.y };
+    const second = { x: b.x - corner.x, y: b.y - corner.y };
+    const lengthA = Math.hypot(first.x, first.y);
+    const lengthB = Math.hypot(second.x, second.y);
+    if (lengthA < GEOM_EPS || lengthB < GEOM_EPS) return null;
+    if (
+      Math.abs(first.x * second.x + first.y * second.y) >
+      RECTANGLE_GEOMETRY_SINE * lengthA * lengthB
+    ) {
+      return null;
+    }
+    return { x: a.x + b.x - corner.x, y: a.y + b.y - corner.y };
+  }
+
+  function moveDirectionTarget(polygon, index, pointer) {
+    const points = polygonPointObjects(polygon);
+    if (!points) return null;
+    const count = points.length;
+    const anchors = [
+      {
+        anchor: points[(index + 3) % count],
+        other: points[(index + 2) % count],
+      },
+      {
+        anchor: points[(index + 1) % count],
+        other: points[(index + 2) % count],
+      },
+    ];
+    let best = null;
+    for (const { anchor, other } of anchors) {
+      const dx = pointer.x - anchor.x;
+      const dy = pointer.y - anchor.y;
+      const length = Math.hypot(dx, dy);
+      if (length < GEOM_EPS) continue;
+      const candidates = [
+        { x: 1, y: 0 },
+        { x: 0, y: 1 },
+      ];
+      const direction = unitVector(anchor.x - other.x, anchor.y - other.y);
+      if (direction) {
+        candidates.push(direction, { x: -direction.y, y: direction.x });
+      }
+      for (const candidate of candidates) {
+        const sine = Math.abs(dx * candidate.y - dy * candidate.x) / length;
+        if (sine <= SNAP_ANGLE_SIN && (!best || sine < best.sine)) {
+          best = { anchor, candidate, sine, dx, dy };
+        }
+      }
+    }
+    if (!best) return null;
+    const along = best.dx * best.candidate.x + best.dy * best.candidate.y;
+    return {
+      x: best.anchor.x + best.candidate.x * along,
+      y: best.anchor.y + best.candidate.y * along,
+      snap: "direction",
+    };
+  }
+
+  function snapMovePoint(point, sx, sy, padding) {
+    if (!state.snap) return null;
+    const context = polygonVertexContext(point.id);
+    const closure = dependentClosure([point.id]);
+    const pointTarget = findMovePointTarget(
+      sx,
+      sy,
+      padding,
+      point.id,
+      closure,
+      context
+    );
+    if (pointTarget) {
+      return { x: pointTarget.object.x, y: pointTarget.object.y, snap: "point" };
+    }
+    const curveTarget = findMoveCurveTarget(
+      sx,
+      sy,
+      padding,
+      closure,
+      context
+    );
+    if (curveTarget) {
+      const path = pathFromRef(curveTarget.ref);
+      if (path) {
+        const world = screenToWorld(sx, sy);
+        const parameter = pathParameterFromPoint(path, world.x, world.y);
+        const snapped = parameter === null ? null : pointFromPath(path, parameter);
+        if (snapped) return { x: snapped.x, y: snapped.y, snap: "curve" };
+      }
+    }
+    if (context && context.polygon.points.length === 4) {
+      const target = moveRectangleTarget(context.polygon, context.index);
+      if (target) {
+        const screen = project(target.x, target.y);
+        if (Math.hypot(sx - screen.x, sy - screen.y) <= padding + 6) {
+          return { x: target.x, y: target.y, snap: "completion" };
+        }
+      }
+    }
+    if (context) {
+      const target = moveDirectionTarget(
+        context.polygon,
+        context.index,
+        screenToWorld(sx, sy)
+      );
+      if (target) return target;
+    }
+    return null;
+  }
+
   function updateDraggedPoint(interaction, sx, sy) {
     const object = byId.get(interaction.pointId);
     if (
@@ -6284,9 +6598,13 @@
     if (!Number.isFinite(world.x) || !Number.isFinite(world.y)) return false;
     const previous = { x: object.x, y: object.y, param: object.param };
     if (object.kind === "free") {
-      object.x = world.x;
-      object.y = world.y;
+      const snapped = snapMovePoint(object, sx, sy, interaction.snapPadding || 10);
+      interaction.snap = snapped ? snapped.snap : null;
+      const target = snapped || world;
+      object.x = target.x;
+      object.y = target.y;
     } else {
+      interaction.snap = null;
       const path = pathFromRef(object.ref);
       if (!path) return false;
       const param = pathParameterFromPoint(path, world.x, world.y);
@@ -6417,6 +6735,7 @@
           pointerId: event.pointerId,
           startX: point.x,
           startY: point.y,
+          snapPadding: touch ? 17 : 10,
           moved: false,
           before: sceneSnapshot(),
         };
