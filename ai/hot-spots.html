@@ -18,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../styles.css?v=20261225b">
-    <link rel="stylesheet" href="../hot-spots.css?v=20270102j">
+    <link rel="stylesheet" href="../hot-spots.css?v=20270102k">
     <script src="../script.js" defer></script>
-    <script src="../hot-spots.js?v=20270102l" defer></script>
+    <script src="../hot-spots.js?v=20270102m" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -143,6 +143,13 @@
 
           <section class="lab-group" data-mode-only="drawing">
             <p class="lab-kicker">Drawing tools</p>
+            <div class="lab-snap-row">
+              <label class="lab-check lab-snap-check" title="When on, new edges snap to horizontal, vertical, or parallel/perpendicular to the previous edge. After two right-angled edges in a polygon, the fourth corner can snap into a rectangle. Turn off for completely free points and fine tweaks.">
+                <input id="lab-snap" type="checkbox" checked aria-describedby="lab-snap-note">
+                <span>Snap while drawing</span>
+              </label>
+              <p class="lab-note lab-snap-note" id="lab-snap-note">Horizontal, vertical, parallel/perpendicular; a fourth corner can snap into a rectangle. Turn off for freehand tweaks.</p>
+            </div>
             <div class="lab-tool-scroll" role="region" aria-label="Drawing tools" tabindex="0">
               <div class="lab-tool-group">
                 <p class="lab-tool-heading">Basic</p>

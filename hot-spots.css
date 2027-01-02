@@ -553,6 +553,20 @@
   text-transform: uppercase;
 }
 
+.lab-snap-row {
+  display: grid;
+  gap: 5px;
+  margin: -2px 0 13px;
+}
+
+.lab-snap-check {
+  font-weight: 600;
+}
+
+.lab-snap-note {
+  margin: 0;
+}
+
 .lab-select-row {
   display: grid;
   gap: 5px;

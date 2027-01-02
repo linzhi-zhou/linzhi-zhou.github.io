@@ -35,6 +35,7 @@
     drawTools: $("lab-draw-tools"),
     finishShape: $("lab-finish-shape"),
     cancelShape: $("lab-cancel-shape"),
+    snap: $("lab-snap"),
     showIso: $("lab-show-iso"),
     showNodal: $("lab-show-nodal"),
     showCritical: $("lab-show-critical"),
@@ -57,6 +58,20 @@
   const MAX_VERTICES = 64;
   const MAX_ANGLE_PARTS = 32;
   const MESH_TARGET_VERTICES = 560;
+  // Freehand edges get a six-degree detent; construction tools keep their
+  // exact reference snapping regardless of the hand-drawing toggle.
+  const SNAP_ANGLE_SIN = Math.sin((6 * Math.PI) / 180);
+  const FREEHAND_SNAP_TOOLS = new Set([
+    "point",
+    "segment",
+    "line",
+    "polygon",
+    "regular-polygon",
+    "circle",
+    "arc",
+    "sector",
+  ]);
+  const DIRECTION_SNAP_TOOLS = new Set(["segment", "line", "polygon", "regular-polygon"]);
   // Accept a nearly rectangular quadrilateral; a P1 rectangular mode can ripple
   // by a few percent along a theoretically flat side.
   const RECTANGLE_ANGLE_COS = 0.06;
@@ -274,6 +289,7 @@
     selection: null,
     regularSides: 6,
     angleParts: 2,
+    snap: true,
     undoStack: [],
     redoStack: [],
     editMessage: "",
@@ -2148,6 +2164,7 @@
     setPressed(dom.tabs, "data-field", state.field);
     setPressed(dom.signButtons, "data-sign", state.heat.sign);
     setPressed(dom.toolButtons, "data-tool", state.tool);
+    if (dom.snap) dom.snap.checked = state.snap;
     if (dom.showIso) dom.showIso.checked = state.showIso;
     if (dom.showNodal) dom.showNodal.checked = state.showNodal;
     if (dom.showCritical) dom.showCritical.checked = state.showCritical;
@@ -3544,6 +3561,7 @@
     if (!draft || !colors) return;
     const points = draftMarkerPoints(draft);
     const cursor = draft.cursor || null;
+    const rawCursor = draft.rawCursor || cursor;
     const touch = Boolean(state.pointer && state.pointer.touch);
     const closurePadding = touch ? 20 : 14;
     ctx.save();
@@ -3712,10 +3730,26 @@
     }
 
     let nearFirst = false;
-    if (draft.tool === "polygon" && points.length >= 3 && cursor) {
+    if (draft.tool === "polygon" && points.length >= 3 && rawCursor) {
       const first = project(points[0].x, points[0].y);
-      const current = project(cursor.x, cursor.y);
+      const current = project(rawCursor.x, rawCursor.y);
       nearFirst = Math.hypot(first.x - current.x, first.y - current.y) <= closurePadding;
+    }
+    if (cursor && draft.snap && !nearFirst) {
+      const screen = project(cursor.x, cursor.y);
+      ctx.save();
+      ctx.beginPath();
+      if (draft.snap === "completion") {
+        ctx.rect(screen.x - 4.5, screen.y - 4.5, 9, 9);
+      } else {
+        ctx.arc(screen.x, screen.y, 5.5, 0, TAU);
+      }
+      ctx.fillStyle = rgba(colors.accent, 0.12);
+      ctx.fill();
+      ctx.strokeStyle = rgba(colors.accent, 0.72);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
     }
 
     for (let i = 0; i < points.length; i += 1) {
@@ -3777,6 +3811,8 @@
         order: [],
         mode: mode || null,
         cursor: null,
+        rawCursor: null,
+        snap: null,
       };
     } else if (mode && !state.draft.mode) {
       state.draft.mode = mode;
@@ -3822,6 +3858,13 @@
 
   function finishDraftChange() {
     state.editMessage = "";
+    if (state.draft && state.pointer) {
+      updateDraftCursorFromScreen(
+        state.pointer.x,
+        state.pointer.y,
+        state.pointer.touch ? 17 : 10
+      );
+    }
     updateControls();
     updateCursor();
     requestRender();
@@ -4045,24 +4088,90 @@
     return a === b;
   }
 
-  function draftPointEntryFromScreen(sx, sy, padding) {
-    const existing = findPointAt(sx, sy, padding);
-    if (existing) {
-      return {
-        id: existing.object.id,
-        x: existing.object.x,
-        y: existing.object.y,
-      };
+  function snapActiveForTool() {
+    return state.snap || !FREEHAND_SNAP_TOOLS.has(state.tool);
+  }
+
+  function directionSnapEntry(draft, pointer) {
+    if (!state.snap || !draft || !DIRECTION_SNAP_TOOLS.has(draft.tool)) return null;
+    const points = draft.points;
+    if (!points.length) return null;
+    const anchor = draftEntryPoint(points[points.length - 1]);
+    const dx = pointer.x - anchor.x;
+    const dy = pointer.y - anchor.y;
+    const length = Math.hypot(dx, dy);
+    if (length < GEOM_EPS) return null;
+    const candidates = [
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+    ];
+    if (draft.tool === "polygon" && points.length >= 2) {
+      const previous = draftEntryPoint(points[points.length - 2]);
+      const direction = unitVector(anchor.x - previous.x, anchor.y - previous.y);
+      if (direction) {
+        candidates.push(direction, { x: -direction.y, y: direction.x });
+      }
     }
-    const curve = findCurveTargetAt(sx, sy, padding);
-    if (curve) {
-      const path = pathFromRef(curve.ref);
-      if (path) {
-        const cursorWorld = screenToWorld(sx, sy);
-        const param = pathParameterFromPoint(path, cursorWorld.x, cursorWorld.y);
-        const snapped = param === null ? null : pointFromPath(path, param);
-        if (snapped) {
-          return { x: snapped.x, y: snapped.y, on: curve.ref, param };
+    let best = null;
+    for (const candidate of candidates) {
+      const sine = Math.abs(dx * candidate.y - dy * candidate.x) / length;
+      if (sine <= SNAP_ANGLE_SIN && (!best || sine < best.sine)) {
+        best = { candidate, sine };
+      }
+    }
+    if (!best) return null;
+    const along = dx * best.candidate.x + dy * best.candidate.y;
+    return {
+      x: anchor.x + best.candidate.x * along,
+      y: anchor.y + best.candidate.y * along,
+      snap: "direction",
+    };
+  }
+
+  function rectangleCompletionEntry(draft, sx, sy, padding) {
+    if (
+      !state.snap ||
+      !draft ||
+      draft.tool !== "polygon" ||
+      draft.points.length !== 3
+    ) {
+      return null;
+    }
+    const [p0, p1, p2] = draft.points.map(draftEntryPoint);
+    const e1 = { x: p1.x - p0.x, y: p1.y - p0.y };
+    const e2 = { x: p2.x - p1.x, y: p2.y - p1.y };
+    const length1 = Math.hypot(e1.x, e1.y);
+    const length2 = Math.hypot(e2.x, e2.y);
+    if (length1 < GEOM_EPS || length2 < GEOM_EPS) return null;
+    if (Math.abs(e1.x * e2.x + e1.y * e2.y) / (length1 * length2) > RECTANGLE_ANGLE_COS) {
+      return null;
+    }
+    const target = { x: p0.x + e2.x, y: p0.y + e2.y };
+    const screen = project(target.x, target.y);
+    if (Math.hypot(sx - screen.x, sy - screen.y) > padding + 6) return null;
+    return { x: target.x, y: target.y, snap: "completion" };
+  }
+
+  function draftPointEntryFromScreen(sx, sy, padding) {
+    if (snapActiveForTool()) {
+      const existing = findPointAt(sx, sy, padding);
+      if (existing) {
+        return {
+          id: existing.object.id,
+          x: existing.object.x,
+          y: existing.object.y,
+        };
+      }
+      const curve = findCurveTargetAt(sx, sy, padding);
+      if (curve) {
+        const path = pathFromRef(curve.ref);
+        if (path) {
+          const cursorWorld = screenToWorld(sx, sy);
+          const param = pathParameterFromPoint(path, cursorWorld.x, cursorWorld.y);
+          const snapped = param === null ? null : pointFromPath(path, param);
+          if (snapped) {
+            return { x: snapped.x, y: snapped.y, on: curve.ref, param };
+          }
         }
       }
     }
@@ -4070,7 +4179,24 @@
       clamp(sx, 0, Math.max(0, view.w)),
       clamp(sy, 0, Math.max(0, view.h))
     );
+    const draft = currentDraft();
+    const completion = rectangleCompletionEntry(draft, sx, sy, padding);
+    if (completion) return completion;
+    const directional = directionSnapEntry(draft, world);
+    if (directional) return directional;
     return { x: world.x, y: world.y };
+  }
+
+  function updateDraftCursorFromScreen(sx, sy, padding) {
+    if (!state.draft) return;
+    const raw = screenToWorld(
+      clamp(sx, 0, Math.max(0, view.w)),
+      clamp(sy, 0, Math.max(0, view.h))
+    );
+    const entry = draftPointEntryFromScreen(sx, sy, padding);
+    state.draft.rawCursor = raw;
+    state.draft.cursor = { x: entry.x, y: entry.y };
+    state.draft.snap = entry.snap || null;
   }
 
   function draftContainsPoint(draft, entry) {
@@ -4259,7 +4385,7 @@
   }
 
   function toolAddPointAt(sx, sy, padding) {
-    if (findPointAt(sx, sy, padding)) {
+    if (snapActiveForTool() && findPointAt(sx, sy, padding)) {
       showMessage(STR.message.pointExists);
       return;
     }
@@ -5298,10 +5424,7 @@
       return;
     }
     if (state.draft) {
-      state.draft.cursor = screenToWorld(
-        clamp(point.x, 0, Math.max(0, view.w)),
-        clamp(point.y, 0, Math.max(0, view.h))
-      );
+      updateDraftCursorFromScreen(point.x, point.y, touch ? 17 : 10);
       requestRender();
     }
     updateCursor();
@@ -5520,6 +5643,19 @@
       }
     });
     dom.angleParts?.addEventListener("change", normalizeAnglePartsInput);
+    dom.snap?.addEventListener("change", () => {
+      state.snap = dom.snap.checked;
+      if (state.draft && state.pointer) {
+        updateDraftCursorFromScreen(
+          state.pointer.x,
+          state.pointer.y,
+          state.pointer.touch ? 17 : 10
+        );
+      }
+      clearMessage();
+      updateControls();
+      requestRender();
+    });
     dom.showIso?.addEventListener("change", () => {
       state.showIso = dom.showIso.checked;
       updateControls();
@@ -5561,6 +5697,8 @@
       state.pointer = null;
       if (state.draft) {
         state.draft.cursor = null;
+        state.draft.rawCursor = null;
+        state.draft.snap = null;
         requestRender();
       }
       updateCursor();
