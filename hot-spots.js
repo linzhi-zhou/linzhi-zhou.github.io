@@ -2214,6 +2214,38 @@
     updatePlayLabel();
   }
 
+  function boundaryCornerVertices(mesh) {
+    const corners = new Set();
+    const active = activeRegionObject();
+    if (!active || !mesh || !mesh.handleVertices) return corners;
+    if (active.type === "polygon") {
+      for (const vertex of mesh.handleVertices) corners.add(vertex);
+      return corners;
+    }
+    if (active.type !== "sector") return corners;
+    const center = { x: active.cx, y: active.cy };
+    const start = {
+      x: active.cx + Math.cos(active.a0) * active.r,
+      y: active.cy + Math.sin(active.a0) * active.r,
+    };
+    const end = {
+      x: active.cx + Math.cos(active.a0 + active.sweep) * active.r,
+      y: active.cy + Math.sin(active.a0 + active.sweep) * active.r,
+    };
+    for (const vertex of mesh.handleVertices) {
+      const x = mesh.x[vertex];
+      const y = mesh.y[vertex];
+      if (
+        Math.hypot(x - center.x, y - center.y) < 1e-7 ||
+        Math.hypot(x - start.x, y - start.y) < 1e-7 ||
+        Math.hypot(x - end.x, y - end.y) < 1e-7
+      ) {
+        corners.add(vertex);
+      }
+    }
+    return corners;
+  }
+
   function analyzeField(values) {
     const mesh = state.mesh;
     let maxIndex = 0;
@@ -2270,6 +2302,50 @@
         if (signs[j] !== signs[(j + 1) % signs.length]) transitions += 1;
       }
       if (transitions >= 4) saddles.push(i);
+    }
+
+    // Interior tests assume a full ring of neighbours. On an insulated boundary,
+    // however, a non-vertex critical point is exactly a tangential extremum of the
+    // boundary trace; its normal derivative already vanishes. Classify such points
+    // by comparing them with the interior neighbours. Corners are left out because
+    // they do not have a unique boundary tangent.
+    const boundary = mesh.boundary;
+    // A P1 boundary trace is noisier than the interior sign data.
+    const boundaryTolerance = 8e-5;
+    if (boundary && boundary.length >= 3) {
+      const corners = boundaryCornerVertices(mesh);
+      for (let position = 0; position < boundary.length; position += 1) {
+        const index = boundary[position];
+        if (corners.has(index)) continue;
+        const previous = boundary[(position - 1 + boundary.length) % boundary.length];
+        const next = boundary[(position + 1) % boundary.length];
+        const before = values[previous] - values[index];
+        const after = values[next] - values[index];
+        if (
+          Math.abs(before) <= boundaryTolerance ||
+          Math.abs(after) <= boundaryTolerance ||
+          before * after < 0
+        ) {
+          continue;
+        }
+        const interiorNeighbors = mesh.neighbors[index].filter(
+          (neighbor) => !mesh.isBoundary[neighbor]
+        );
+        if (!interiorNeighbors.length) continue;
+        const localMaximum = interiorNeighbors.every(
+          (neighbor) => values[neighbor] < values[index] - boundaryTolerance
+        );
+        const localMinimum = interiorNeighbors.every(
+          (neighbor) => values[neighbor] > values[index] + boundaryTolerance
+        );
+        if (before < 0) {
+          if (localMaximum) maxima.push(index);
+          else saddles.push(index);
+        } else {
+          if (localMinimum) minima.push(index);
+          else saddles.push(index);
+        }
+      }
     }
 
     const filterAdjacent = (list) => {
